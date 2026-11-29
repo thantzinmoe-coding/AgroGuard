@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { onRequest, resolveUpstreamUrl } from '../../functions/api/[[path]].js';
+import netlifyProxyHandler from '../../netlify/edge-functions/api-proxy.js';
 
 test('resolveUpstreamUrl routes general API requests to API_TARGET', () => {
   const resolved = resolveUpstreamUrl(
@@ -101,4 +102,46 @@ test('onRequest forwards method, query, auth headers, body, and streams upstream
   assert.equal(response.headers.get('connection'), null);
   assert.equal(response.headers.get('x-backend-ok'), 'yes');
   assert.equal(await response.text(), 'data: {"chunk":"hello"}\n\n');
+});
+
+test('Netlify Edge Function proxies /api/* using Netlify.env.get("API_TARGET")', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalNetlify = globalThis.Netlify;
+  let capturedUrl = null;
+
+  globalThis.Netlify = {
+    env: {
+      get: (key) =>
+        key === 'API_TARGET'
+          ? 'https://agroguard-production.up.railway.app/'
+          : undefined,
+    },
+  };
+  globalThis.fetch = async (url) => {
+    capturedUrl = url;
+    return new Response(JSON.stringify({ status: 'ok' }), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json',
+        'content-encoding': 'gzip',
+      },
+    });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    globalThis.Netlify = originalNetlify;
+  });
+
+  const request = new Request(
+    'https://agroguard-v1.netlify.app/api/v1/ml/groups',
+  );
+  const response = await netlifyProxyHandler(request);
+
+  assert.equal(
+    capturedUrl,
+    'https://agroguard-production.up.railway.app/api/v1/ml/groups',
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-encoding'), null);
+  assert.deepEqual(await response.json(), { status: 'ok' });
 });

@@ -4,6 +4,7 @@ const HOP_BY_HOP_REQUEST_HEADERS = new Set([
   'keep-alive',
   'transfer-encoding',
   'upgrade',
+  'accept-encoding',
   'cf-connecting-ip',
   'cf-ray',
   'cf-visitor',
@@ -15,6 +16,8 @@ const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
   'connection',
   'keep-alive',
   'transfer-encoding',
+  'content-encoding',
+  'content-length',
 ]);
 
 function normalizeOrigin(value) {
@@ -42,8 +45,8 @@ export async function onRequest({ request, env }) {
   if (!upstreamUrl) {
     return new Response(
       JSON.stringify({
-        detail:
-          'Backend API_TARGET is not configured in Cloudflare Pages environment variables.',
+      detail:
+        'Backend API_TARGET is not configured in environment variables.',
       }),
       {
         status: 503,
@@ -59,6 +62,7 @@ export async function onRequest({ request, env }) {
       forwardHeaders.set(key, value);
     }
   }
+  forwardHeaders.set('accept-encoding', 'identity');
   forwardHeaders.set('x-forwarded-host', incomingUrl.host);
   forwardHeaders.set(
     'x-forwarded-proto',
