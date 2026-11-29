@@ -1,8 +1,9 @@
+import json
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class MCPServerConfig(BaseModel):
@@ -42,7 +43,10 @@ class Settings(BaseSettings):
     # Disease advice lists spray kinds only for diseases an agronomist has signed off. Set this to
     # true to list them for every disease too (still no doses, and never a banned ingredient).
     disease_advice_unreviewed_sprays: bool = True
-    cors_origins: list[str] = ["http://localhost:5173"]
+    # Accepts a JSON array (["https://a.pages.dev"]) or a comma-separated list
+    # (https://a.pages.dev,https://b.pages.dev) so a plain URL in a hosting
+    # dashboard does not crash startup.
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: str | None = None
@@ -101,6 +105,28 @@ class Settings(BaseSettings):
     @classmethod
     def _blank_secret_is_unset(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        text = value.strip()
+        if not text:
+            return ["http://localhost:5173"]
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+            except json.JSONDecodeError:
+                parsed = None
+            if isinstance(parsed, list):
+                return [str(item).strip().rstrip("/") for item in parsed if str(item).strip()]
+            text = text.strip("[]")
+        return [
+            item.strip().strip("\"'").rstrip("/")
+            for item in text.split(",")
+            if item.strip().strip("\"'")
+        ]
 
     @field_validator("review_token", mode="before")
     @classmethod
