@@ -1,0 +1,139 @@
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+import time
+from typing import Annotated
+
+from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import get_settings
+from app.db.models.user import User
+from app.db.session import get_db_session
+
+_SCRYPT_N = 16384
+_SCRYPT_R = 8
+_SCRYPT_P = 1
+_SCRYPT_DKLEN = 32
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=_SCRYPT_N,
+        r=_SCRYPT_R,
+        p=_SCRYPT_P,
+        dklen=_SCRYPT_DKLEN,
+    )
+    return f"scrypt${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}${_b64(salt)}${_b64(digest)}"
+
+
+def verify_password(password: str, stored_hash: str | None) -> bool:
+    if not stored_hash:
+        return False
+    parts = stored_hash.split("$")
+    if len(parts) != 6 or parts[0] != "scrypt":
+        return False
+    try:
+        n = int(parts[1])
+        r = int(parts[2])
+        p = int(parts[3])
+        salt = _unb64(parts[4])
+        expected = _unb64(parts[5])
+        actual = hashlib.scrypt(
+            password.encode("utf-8"),
+            salt=salt,
+            n=n,
+            r=r,
+            p=p,
+            dklen=len(expected),
+        )
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(actual, expected)
+
+
+# Dummy hash used to equalize verification timing when an email is not found.
+_DUMMY_PASSWORD_HASH = hash_password("agroguard-timing-pad-not-a-real-secret")
+
+
+def dummy_verify_password(password: str) -> None:
+    verify_password(password, _DUMMY_PASSWORD_HASH)
+
+
+def _secret() -> bytes:
+    secret = get_settings().jwt_secret
+    if secret is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Sign-in is not configured.",
+        )
+    return secret.get_secret_value().encode()
+
+
+def sign_token(user_id: int, name: str | None = None) -> str:
+    now = int(time.time())
+    header = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
+    claims = {"sub": str(user_id), "iat": now, "exp": now + get_settings().jwt_ttl_minutes * 60}
+    if name:
+        claims["name"] = name
+    body = _b64(json.dumps(claims, separators=(",", ":")).encode())
+    signature = hmac.new(_secret(), f"{header}.{body}".encode(), hashlib.sha256).digest()
+    return f"{header}.{body}.{_b64(signature)}"
+
+
+def verify_token(token: str) -> int:
+    invalid = HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token.")
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise invalid
+    header, body, signature = parts
+    expected = hmac.new(_secret(), f"{header}.{body}".encode(), hashlib.sha256).digest()
+    try:
+        if not hmac.compare_digest(expected, _unb64(signature)):
+            raise invalid
+        if json.loads(_unb64(header)).get("alg") != "HS256":
+            raise invalid
+        claims = json.loads(_unb64(body))
+        if int(claims["exp"]) < time.time():
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired.")
+        return int(claims["sub"])
+    except (ValueError, KeyError, TypeError) as error:
+        raise invalid from error
+
+
+async def current_user(
+    authorization: Annotated[str | None, Header()] = None,
+    session: Annotated[AsyncSession, Depends(get_db_session)] = None,
+) -> User:
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in required.")
+    user = await session.get(User, verify_token(token.strip()))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown user.")
+    return user
+
+
+async def require_service_key(x_service_key: Annotated[str | None, Header()] = None) -> None:
+    expected = get_settings().internal_service_key
+    if expected is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service key is not configured.",
+        )
+    supplied = (x_service_key or "").encode()
+    if not hmac.compare_digest(supplied, expected.get_secret_value().encode()):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid service key.")

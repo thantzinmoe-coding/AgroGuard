@@ -1,0 +1,11 @@
+{
+  "name": "agriculture-platform-gateway",
+  "private": true,
+  "type": "module",
+  "description": "Landing page that forwards to AgroGuard and starts its services.",
+  "scripts": {
+    "start": "node server.mjs",
+    "start:all": "node start-all.mjs",
+    "verify": "node verify.mjs"
+  }
+}

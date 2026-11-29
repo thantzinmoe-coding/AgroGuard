@@ -1,0 +1,11 @@
+{
+  "name": "agroguard",
+  "private": true,
+  "type": "module",
+  "description": "Standalone AgroGuard workspace — NDVI, crop suggestion, disease detection, health updates, and AI chat",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "stop": "node scripts/stop.mjs",
+    "verify": "npm run verify --prefix gateway"
+  }
+}

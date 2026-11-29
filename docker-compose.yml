@@ -1,0 +1,45 @@
+# Local databases for AgroGuard. Start both with:
+#   docker compose up -d
+# Or individually:
+#   docker compose up -d postgres   (AgroGuard users, sensors, water, alerts)
+#   docker compose up -d mongo      (AgroGuard health updates, photos, and chat history)
+# The settings below match backend/agroguard/.env.example and app/core/config.py defaults.
+# All ports are bound to this machine only. The password is for local testing, not for deployment.
+services:
+  mongo:
+    image: mongo:8.0
+    container_name: agroguard-standalone-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+      - "[::1]:27017:27017"
+    volumes:
+      - agroguard-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: agroguard-standalone-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agroguard
+    ports:
+      - "127.0.0.1:5432:5432"
+      - "[::1]:5432:5432"
+    volumes:
+      - agroguard-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agroguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  agroguard-mongo-data:
+  agroguard-postgres-data:
