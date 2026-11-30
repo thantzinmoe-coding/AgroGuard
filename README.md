@@ -1,42 +1,54 @@
 # AgroGuard
 
-Standalone workspace for **AgroGuard** — satellite NDVI monitoring, crop recommendations, 5-group plant disease detection, water management, export quality tracking, Multi-Agent Council deliberation, IoT sensor simulation, health updates, and bilingual (English / Burmese) AI farming chat.
+Standalone workspace for **AgroGuard** — satellite NDVI monitoring, crop recommendations, 5-group plant disease detection, bilingual disease management advice, community health updates with photo review, bilingual (English / Burmese) AI farming chat, and email/password user profiles.
 
 ## Architecture
 
+### Local development (`npm run start`)
+
+```text
+┌──────────────┐   redirects to   ┌─────────────────────────────────────────────┐
+│ gateway:4000 │ ───────────────▶ │ apps/agroguard-web :5173                    │
+└──────────────┘                  │  React + Vite SPA                           │
+                                  │  Landing page, Auth/Profile, Dashboard,     │
+                                  │  NDVI, Crop Suggestion, Disease Detection,  │
+                                  │  AI Chat, Health Updates, Photo Review      │
+                                  └──────┬───────────────────────────┬──────────┘
+                           /api proxy    │                /api/v1/ml │
+                      ┌──────────────────┘                           ▼
+                      ▼                               ┌──────────────────────────────┐
+       ┌──────────────────────────┐                   │ plant_disease_detection :8001│
+       │ backend/agroguard :8000  │                   │  5-group leaf/fruit model    │
+       │  FastAPI — PostgreSQL +  │                   │  (PyTorch locally / ONNX)    │
+       │  MongoDB (GridFS + Chat) │                   └──────────────────────────────┘
+       └──────────────────────────┘
 ```
-┌─────────────┐     redirects to      ┌─────────────────────────────────────┐
-│ gateway:4000│ ─────────────────────▶│ apps/agroguard-web :5173             │
-└─────────────┘                       │  React + Vite frontend              │
-                                      │  Landing page, sign-in, dashboard   │
-                                      └──────┬─────────────────────┬────────┘
-                         /api proxy          │         /api/v1/ml  │
-                ┌────────────────────────────┘                     ▼
-                ▼                                   ┌──────────────────────────────┐
- ┌──────────────────────────┐                       │ plant_disease_detection :8001│
- │ backend/agroguard :8000  │                       │  5-group leaf classifier     │
- │  FastAPI — PostgreSQL +  │                       └──────────────────────────────┘
- │  MongoDB                 │
- └──────────────────────────┘
-```
+
+### Production (Option 1B — Netlify / Cloudflare Pages + Railway)
+
+- **Frontend:** Static Vite build (`apps/agroguard-web/dist`) on Netlify or Cloudflare Pages, proxying `/api/*` via Netlify Edge Function (`netlify/edge-functions/api-proxy.js`) or Cloudflare Pages Function (`functions/api/[[path]].js`) to the single Railway URL.
+- **Combined Backend Container:** [`Dockerfile`](Dockerfile) + [`railway.toml`](railway.toml) run [`deploy/start_combined.py`](deploy/start_combined.py), which executes Alembic migrations and supervises `:8000` (main API), `:8001` (ONNX disease API), and [`deploy/proxy.py`](deploy/proxy.py) on `$PORT` (default `8080`).
+- **Managed Databases:** Neon PostgreSQL + MongoDB Atlas M0. See [`docs/DEPLOY_OPTION_1B.md`](docs/DEPLOY_OPTION_1B.md).
 
 ## Directory layout
 
-```
+```text
 AgroGuard/
 ├── apps/
-│   └── agroguard-web/        React/Vite frontend (landing page, dashboard, NDVI,
-│                             crop suggestion, disease detection, water management,
-│                             export quality, AI chat, Council, IoT, health updates)
+│   └── agroguard-web/        React + Vite frontend, Netlify Edge Function & Cloudflare Pages proxy
 ├── backend/
-│   └── agroguard/            FastAPI backend (:8000) — PostgreSQL/PostGIS + MongoDB
-├── plant_disease_detection/  5-group plant disease detection service (:8001)
-├── gateway/                  Landing redirect (:4000) + startup & health check scripts
-├── scripts/                  Workspace start/stop helpers
-└── docker-compose.yml        Local PostgreSQL/PostGIS and MongoDB containers
+│   └── agroguard/            FastAPI backend (:8000) — PostgreSQL + MongoDB/GridFS
+├── plant_disease_detection/  5-group plant disease classification service (:8001)
+├── deploy/                   Combined container supervisor (start_combined.py) & ASGI proxy (proxy.py)
+├── gateway/                  Local redirect server (:4000), start-all.mjs, and verify.mjs
+├── scripts/                  Root `npm run start` and `npm run stop` wrappers
+├── docs/                     Deployment runbook and research/planning notes
+├── Dockerfile                Combined ONNX Runtime + FastAPI production image
+├── railway.toml              Railway Dockerfile build and `/health` deploy config
+└── docker-compose.yml        Local PostgreSQL/PostGIS (:5432) and MongoDB (:27017) containers
 ```
 
-## One-time setup
+## One-time setup (Windows PowerShell)
 
 ### 1. AgroGuard backend (`backend/agroguard`)
 
@@ -45,10 +57,12 @@ cd backend\agroguard
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
 copy .env.example .env
-# Set AGROGUARD_LLM_API_KEY in .env to a Groq API key for live AI chat
+# Fill in AGROGUARD_JWT_SECRET and (optionally) AGROGUARD_LLM_API_KEY / AGROGUARD_GEMINI_API_KEY
 ```
 
-### 2. Plant disease detection service (`plant_disease_detection`, optional)
+### 2. Plant disease detection service (`plant_disease_detection`, optional separate venv)
+
+If `plant_disease_detection/.venv` is omitted or lacks packages, `gateway/start-all.mjs` automatically reuses `backend/agroguard/.venv`. To create its own environment:
 
 ```powershell
 cd plant_disease_detection
@@ -61,12 +75,12 @@ python -m venv .venv
 ```powershell
 cd apps\agroguard-web
 npm install
-copy .env.example .env   # optional — defaults already point at localhost
+copy .env.example .env   # optional — defaults point at localhost
 ```
 
-## Run
+## Run locally
 
-Start the local Docker databases (`agroguard-standalone-postgres` on `127.0.0.1:5432` and `agroguard-standalone-mongo` on `127.0.0.1:27017`), run the initial database migration once, then start AgroGuard:
+Start local databases (`agroguard-standalone-postgres` on `127.0.0.1:5432` and `agroguard-standalone-mongo` on `127.0.0.1:27017`), apply migrations, and start all services:
 
 ```powershell
 docker compose up -d
@@ -76,9 +90,9 @@ cd ..\..
 npm run start
 ```
 
-Open **http://localhost:4000/** (or **http://localhost:5173/** directly). Press **Ctrl+C** to stop all services, or run `npm run stop` to clean up any orphaned ports (`4000`, `5173`, `8000`, `8001`).
+Open **http://localhost:4000/** (or **http://localhost:5173/** directly). Press **Ctrl+C** to stop everything, or run `npm run stop` to free ports `4000`, `5173`, `8000`, and `8001`.
 
-While `npm run start` is running, verify all services in a second terminal:
+Verify all running services in a second terminal:
 
 ```powershell
 npm run verify
@@ -86,7 +100,7 @@ npm run verify
 
 ## Quality checks
 
-- **Frontend build & tests** (from `apps/agroguard-web`):
+- **Frontend tests & build** (from `apps/agroguard-web`):
   ```powershell
   npm test
   npm run build
@@ -96,3 +110,7 @@ npm run verify
   .venv\Scripts\python.exe -m pytest
   .venv\Scripts\python.exe -m ruff check .
   ```
+
+## Production deployment
+
+See [`docs/DEPLOY_OPTION_1B.md`](docs/DEPLOY_OPTION_1B.md) for step-by-step instructions to deploy the combined backend on **Railway**, databases on **Neon** + **MongoDB Atlas**, and the frontend on **Netlify** or **Cloudflare Pages**.

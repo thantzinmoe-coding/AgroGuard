@@ -1,69 +1,62 @@
-@'
-# AgroGuard — Modular ASEAN Plant Disease Detection System
+# Plant Disease Detection Service
 
-**AgroGuard (Farm Intelligence)** is an end-to-end AI plant pathology and crop health diagnostic platform built for Southeast Asian and ASEAN agriculture. The system uses a hardware-efficient **5-Group Modular Neural Network Architecture** (supporting Ultralytics YOLO11-cls and PyTorch MobileNetV3-Large) connected to a FastAPI backend and a bilingual (English / Burmese မြန်မာ) React frontend.
+Standalone FastAPI microservice (`port 8001`) serving AgroGuard's **5-Group Modular Plant Disease Classifier** for ASEAN crops, with bilingual (English / Burmese) labels and structured confidence/organ metadata.
 
----
+## Supported runtimes & weights
 
-## Key Features
+[`app/ml/model.py`](app/ml/model.py) loads the first available weight file per group in this order:
+1. **Ultralytics YOLO** (`best.pt` / `<Group_ID>.pt`)
+2. **PyTorch MobileNetV3-Large** (`trained_models/<Group_ID>/best_model.pth`) — used locally
+3. **ONNX Runtime** (`trained_models/<Group_ID>/model.onnx`) — used in production Docker builds ([`Dockerfile`](../Dockerfile) excludes `.pth` weights via `.dockerignore` to keep image size and memory low)
 
-- **5-Group Modular AI Architecture:** Divides 25 high-value ASEAN crops (82+ disease and healthy classes) into 5 specialized models to maximize classification accuracy and minimize GPU/RAM overhead on consumer hardware.
-- **Dual Organ Support (Leaf & Fruit Split):** Supports specialized leaf and fruit disease classification for fruiting crops such as Mango, Tomato, and Pepper/Chili, alongside foliar, stem, and pod diagnostics for plantation and staple crops.
-- **Non-Plant Background Rejection (Not_A_Plant):** Includes a dedicated background rejection class in every group model to filter out blurry, out-of-focus, or non-plant photos before generating a diagnosis.
-- **Interactive Group Selection Guide:** Displays a first-time startup guide modal and a persistent "Group Selection Guide" button on the UI so farmers can search or click their crop to select the right model group automatically.
-- **Full Bilingual Support (English & Burmese / မြန်မာ):** Built-in localization via LanguageContext.jsx translates all UI workflows, plant groups, crop names, severity metrics, visible symptoms, causes, and treatment recommendations between English and Burmese instantly.
-- **Agronomic Health Scoring & Actionable Advice:** Generates a 0-100 plant health score, scientific crop name, confidence percentage, disease severity, affected area estimate, and structured treatment/prevention steps.
+## Supported plant groups & crops
 
----
+86 total classes across 5 groups (25 crops, 15 healthy classes, 5 `Not_A_Plant` background rejection classes, and 66 disease, condition, or fruit-grading classes):
 
-## Supported Plant Groups & Crops
+| Group ID | Group Name | Crops | Classes |
+| --- | --- | --- | --- |
+| `Group_1_Grains_Legumes_Oilseeds` | Grains, Legumes & Oilseeds | Rice, Corn (Maize), Soybean, Peanut (Groundnut), Sesame | 20 |
+| `Group_2_Palms_Industrial_Trees` | Palms, Industrial Trees & Vines | Coconut, Oil Palm, Rubber, Cashew, Black Pepper | 6 |
+| `Group_3_Beverage_Sugar_Root_Crops` | Beverage, Sugar & Root Crops | Cassava, Coffee, Sugarcane, Tea, Cacao | 21 |
+| `Group_4_Orchard_Tree_Fruits` | Orchard & Tree Fruits | Banana, Durian, Mango (Leaf & Fruit), Papaya, Dragon Fruit | 21 |
+| `Group_5_Vegetables_Vine_Fruits` | Vegetables & Vine Fruits | Tomato (Leaf & Fruit), Pepper / Chili (Leaf & Fruit), Eggplant, Pineapple, Watermelon | 18 |
 
-| Group ID | Group Name | Included Crops |
-| :--- | :--- | :--- |
-| **Group_1_Grains_Legumes_Oilseeds** | Grains, Legumes & Oilseeds | Rice, Corn (Maize), Soybean, Peanut (Groundnut), Sesame |
-| **Group_2_Palms_Industrial_Trees** | Palms, Industrial Trees & Vines | Coconut, Oil Palm, Rubber, Cashew, Black Pepper |
-| **Group_3_Beverage_Sugar_Root_Crops** | Beverage, Sugar & Root Crops | Cassava, Coffee, Sugarcane, Tea, Cacao |
-| **Group_4_Orchard_Tree_Fruits** | Orchard & Tree Fruits | Banana, Durian, Mango (Leaf & Fruit), Papaya, Dragon Fruit |
-| **Group_5_Vegetables_Vine_Fruits** | Vegetables & Vine Fruits | Tomato (Leaf & Fruit), Pepper / Chili (Leaf & Fruit), Eggplant, Pineapple, Watermelon |
+## Endpoints
 
----
+| Method & Path | Purpose |
+| --- | --- |
+| `GET /health`, `GET /api/v1/health` | Service liveness probe |
+| `GET /api/v1/ml/groups`, `GET /ml/groups` | List groups, availability, and crop leaf/fruit flags |
+| `POST /api/v1/ml/predict`, `POST /ml/predict` | Classify an uploaded image (`file`, `group_id`, optional `crop_name`, `language`/`Accept-Language`) |
 
-## How to Run the Project (Step-by-Step)
+CORS origins are read from `CORS_ORIGINS` or `AGROGUARD_CORS_ORIGINS` (JSON array or comma-separated list; defaults to `["http://localhost:5173"]`).
 
-### Part 1: Backend Setup & Virtual Environment (yolo-env)
+## Running locally (Windows PowerShell)
 
-#### 1. Open Terminal in the Backend Directory
-Navigate to the `YOLO_plant_disease_detection` project root folder:
+### Option 1: Start the whole workspace from the repo root (recommended)
+
 ```powershell
-cd "<path-to-your-project>\YOLO_plant_disease_detection"
+npm run start
+```
 
-2. Create the virtual environment (if not created yet):
-   python -m venv .venv
+`gateway/start-all.mjs` launches this service on `:8001`, automatically falling back to `backend/agroguard/.venv` if `plant_disease_detection/.venv` is empty or missing packages.
 
-3. Activate the virtual environment:
-   - Windows PowerShell: .\.venv\Scripts\Activate.ps1
-   - Windows CMD: .venv\Scripts\activate.bat
-   - macOS / Linux: source yolo-env/bin/activate
+### Option 2: Run standalone
 
-4. Install Python dependencies:
-   pip install --upgrade pip
-   pip install -r requirements.txt
+```powershell
+cd plant_disease_detection
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+```
 
-5. Start the FastAPI server:
-   uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+- API docs: `http://localhost:8001/docs`
+- Health check: `http://localhost:8001/api/v1/health`
 
-   - API Server: http://localhost:8001
-   - Swagger UI Docs: http://localhost:8001/docs
-   - Health Check: http://localhost:8001/api/v1/health
+## Tests
 
----
-
-### Part 2: Frontend Setup (React + Vite)
-
-1. Install dependencies:
-   npm install
-
-2. Start the frontend development server:
-   npm run dev
-'@ | Set-Content -Path "README.md" -Encoding UTF8
-Write-Host "README.md created successfully in $(Get-Location)\README.md!" -ForegroundColor Green
+```powershell
+cd plant_disease_detection
+python -m pytest tests/test_evaluation.py
+```

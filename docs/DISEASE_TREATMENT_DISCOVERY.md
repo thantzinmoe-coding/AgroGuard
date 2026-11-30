@@ -1,48 +1,50 @@
-# Disease detection: fertilizer and spray advice, discovery
+# Disease Detection: Fertilizer and Spray Advice — Design & Current Implementation
 
-Status: research notes before building. Nothing here is built yet. Items marked **VERIFY** need a
-Myanmar agronomist or the Plant Protection Division (PPD) before the app says them to a farmer.
+**Status:** Core backend advice, pesticide safety filtering, and bilingual disease advice UI are **implemented** (with spray ingredients shown/withheld according to `AGROGUARD_DISEASE_ADVICE_UNREVIEWED_SPRAYS`). Items marked **VERIFY** still require sign-off from a Myanmar agronomist or the Plant Protection Division (PPD) before populating `disease_advice_reviews.json` as reviewed.
 
-## 1. What the disease model can name
+---
 
-Correction (checked against the class files): there are 62 disease and pest classes and 4 fruit-grading
-classes (pepper fruit, tomato fruit ripe, unripe and reject), plus 15 healthy and 5 not-a-plant classes.
-Earlier notes said 63 and 3.
+## 1. What the disease model classifies
 
-86 classes across 5 group models (25 crops). 66 are disease or condition classes; the rest are
-healthy or background. By cause:
+Across the 5 trained group models (`plant_disease_detection/trained_models/*/class_names.json`, 25 crops), there are **86 classes** total:
+- **62** disease and pest classes
+- **4** fruit/condition grading classes (`Pepper_Fruit`, `Tomato_Fruit_Ripe`, `Tomato_Fruit_Unripe`, `Tomato_Fruit_Reject`)
+- **15** healthy classes
+- **5** `Not_A_Plant` background rejection classes
+
+Breakdown by cause across the 66 non-healthy/non-background classes:
 
 | Cause | Classes | What chemicals can do |
-|---|---|---|
+| --- | --- | --- |
 | Fungus or oomycete (blast, rusts, leaf spots, mildews, blights) | 36 | Fungicides work, but timing matters, and cultural steps come first |
 | Virus (tungro, mosaics, leaf curl, yellow leaf, ringspot, brown streak) | 11 | **No chemical cures a virus.** Only the insect carrying it can be controlled, plus removing sick plants and clean planting material |
 | Bacteria (bacterial blight, canker, bacterial spot) | 7 | Fungicides do not work on bacteria. Copper gives partial protection at best; cultural steps and resistant varieties matter most |
 | Algae (tea and durian algal leaf spot, tea red leaf spot) | 3 | Mostly cultural; copper is the usual protectant (**VERIFY**) |
 | Insect or mite (spider mites, gall midge, cutting weevil) | 4 | Insecticide or miticide, or biological control |
-| Not a disease (tomato fruit reject grade, bud root dropping) | 2 | None; the fruit grade classes are not diseases |
-| Fruit grading (pepper fruit, tomato ripe and unripe) | 3 | None |
+| Not a disease / fruit grading | 5 | None (`Tomato_Fruit_Reject`, `Tomato_Fruit_Ripe`, `Tomato_Fruit_Unripe`, `Pepper_Fruit`, bud/root drop) |
 
-Finding: **the model detects diseases, not nutrient deficiency.** It cannot tell a farmer which
-fertilizer a crop is short of. Fertilizer advice can only be (a) the nutrition habits known to
-raise or lower a given disease (for example, less nitrogen for blast), and (b) a general
-deficiency guide shown separately. It should never be presented as "the photo shows you lack X".
+**Design principle:** The visual model detects plant diseases, **not nutrient deficiency**. Nutrition guidance only explains how fertilization habits raise or reduce susceptibility to the detected disease (for example, avoiding excess nitrogen during Rice Blast), never claiming a photo proves a nutrient shortage.
 
-## 2. What the app already says
+---
 
-`plant_disease_detection/app/ml/disease_data.py` has advice per pathogen type (anthracnose, blight,
-rust, virus, mildew, rot). It already names products such as Mancozeb, Chlorothalonil, Metalaxyl,
-Copper oxychloride, Azoxystrobin, Imidacloprid and Trichoderma. Problems:
+## 2. How the implemented system separates classification vs. management advice
 
-- The advice is by **type of pathogen, not by the actual disease**, so "Tomato Late Blight" and
-  "Rice Sheath Blight" get the same wording.
-- It names chemicals with **no check that they are registered or allowed in Myanmar**.
-- It gives no safety information (protective gear, waiting time before harvest, wind and rain).
-- Bacterial and viral diseases get fungicide-style wording in places (**VERIFY**: re-read lines 117, 139, 181).
+1. **Image classification (`plant_disease_detection/` on `:8001`):**
+   - `app/ml/disease_data.py` provides per-pathogen-type summaries (symptoms, causes, general treatment/prevention) for the initial scan response.
+2. **Disease management & decision rules (`backend/agroguard/` on `:8000`):**
+   - [`app/data/disease_management.json`](../backend/agroguard/app/data/disease_management.json): Structured English & Burmese management rows for **62 disease classes** (cultural clean-up steps first, nutrition advice, spray kinds/timing, safety checklist).
+   - [`app/data/disease_decisions.json`](../backend/agroguard/app/data/disease_decisions.json) + [`app/services/decision_engine.py`](../backend/agroguard/app/services/decision_engine.py): Maps 63 disease/pest classes to explicit spray/fertilizer decisions (with fixed "no action" responses for healthy, `Not_A_Plant`, and the 4 fruit-grading classes).
+   - [`app/data/myanmar_banned_restricted.csv`](../backend/agroguard/app/data/myanmar_banned_restricted.csv) + [`app/services/pesticide_rules.py`](../backend/agroguard/app/services/pesticide_rules.py): Strips any active ingredient matching Myanmar's banned/restricted lists before returning advice.
+   - [`app/data/disease_advice_reviews.json`](../backend/agroguard/app/data/disease_advice_reviews.json): Tracks agronomist sign-off metadata (currently `{}`).
+   - [`app/api/v1/endpoints/disease_advice.py`](../backend/agroguard/app/api/v1/endpoints/disease_advice.py): Serves `GET /api/v1/disease-advice` and `GET /api/v1/disease-decision`, rendered in the UI by [`apps/agroguard-web/src/components/DiseaseAdvice.jsx`](../apps/agroguard-web/src/components/DiseaseAdvice.jsx).
+   - Automated tests: `backend/agroguard/tests/test_disease_advice.py` and `backend/agroguard/tests/test_pesticide_rules.py`.
 
-## 3. Fertilizer types (general agronomy; VERIFY local products and rates)
+---
+
+## 3. Fertilizer types (general agronomy; **VERIFY** local products and rates)
 
 | Group | Common forms | Role | Disease link |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Nitrogen (N) | urea, ammonium sulfate, manure | leaf growth | Too much N raises blast, sheath blight, bacterial blight and leaf spots |
 | Phosphorus (P) | DAP, triple or single superphosphate, bone meal | roots, flowering | Little direct link |
 | Potassium (K) | muriate of potash, sulfate of potash, wood ash | strength, water use | Enough K lowers many leaf diseases; low K worsens them |
@@ -51,15 +53,14 @@ Copper oxychloride, Azoxystrobin, Imidacloprid and Trichoderma. Problems:
 | Lime, gypsum | lime for acid soil | pH, calcium | Fixes pH for crops like groundnut |
 | Micronutrients | zinc sulfate, borax | specific gaps (zinc in rice) | Hard to diagnose from a photo |
 
-Sourced: leaf symptom patterns (N older leaves yellow, P dark or purple leaves, K scorched leaf
-edges, Zn strap-shaped leaves) agree across the guides found; smallholders usually have no soil
-test, so symptom keys are used; FAO-linked work from Malawi reports N, P and Zn shortages are
-common. No source found yet for application rates, so **the app should not give rates**.
+No application rates are shipped by the app (`decision_engine.py` gives direction only, never doses).
 
-## 4. Spray types (general agronomy; VERIFY each against the registered list)
+---
+
+## 4. Spray types (general agronomy; **VERIFY** each against registered Myanmar list)
 
 | Spray | Examples of active ingredient | Used for | Concern |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Copper fungicide or bactericide | copper oxychloride, copper hydroxide | many fungal and bacterial spots, mildews | Builds up in soil; protectant, not a cure |
 | Contact fungicide | mancozeb, chlorothalonil | leaf spots, blights | Use limits on edible crops (**VERIFY**) |
 | Systemic fungicide | triazoles (hexaconazole, propiconazole), strobilurins (azoxystrobin) | rusts, blast, sheath blight, powdery mildew | Resistance if repeated; one mode of action only |
@@ -70,67 +71,14 @@ common. No source found yet for application rates, so **the app should not give 
 | Miticide | abamectin, sulfur | spider mites | Resistance, harms natural enemies |
 | Biological | neem, Trichoderma, Bacillus | mild pressure, root rots | Slower, weather sensitive |
 
-## 5. Myanmar rules (what was found)
+---
 
-- Pesticide Law, Pyidaungsu Hluttaw Law No. 14, 2016: a Pesticide Registration Board registers
-  products; the Plant Protection Division runs registration. A banned active ingredient cannot be
-  registered. ([Tilleke & Gibbins](https://www.tilleke.com/insights/regulatory-pathway-for-pesticide-registration-in-myanmar/28/),
-  [UNEP LEAP](https://leap.unep.org/en/countries/mm/national-legislation/pesticide-law-pyidaungsu-hluttaw-law-no-14-2016),
-  [WTO record](https://lic-public.wto.org/en/legislations/1156))
-- Notification 6/2018 lists **41 banned** pesticides; Notification 5/2018 lists **7 restricted**
-  pesticides usable only by certified applicators; Notification 1/2013 banned earlier highly
-  hazardous pesticides (arsenic, mercury compounds, lindane, aldrin and others).
-  ([Myanmar Trade Portal 5/2018](https://www.myanmartradeportal.gov.mm/en/legal/211),
-  [measure 1/2013](https://myanmartradeportal.gov.mm/measure/164))
-- **Now transcribed** in `backend/agroguard/app/data/myanmar_banned_restricted.csv`: the 7
-  restricted names were read from the scanned 5/2018 notification
-  ([PDF](https://www.myanmartradeportal.gov.mm/uploads/legals/2018/9/5-2018%20(%20Restricted%20Pesticide%20List).pdf)):
-  methyl bromide, aluminium phosphide, magnesium phosphide, bromadiolone, zinc phosphide,
-  brodifacoum, fenthion. The 41 banned names for 6/2018 were **supplied by the team and are not
-  yet checked against the official PDF** (**VERIFY**); they agree with the 2013 table except for 8
-  extra names (cyhexatin, ethylene dibromide, EPN, hexachlorobenzene, methomyl, trichlorfon,
-  strobane, 2,4,5-T) and thallium, which is only in the 2013 table. The 2018 lists may have changed
-  since (**VERIFY** with PPD, ppdmyanmar.org).
-- FAO and WHO guidelines on highly hazardous pesticides say smallholders usually cannot manage
-  their risks safely; paraquat has been recommended for listing under the Rotterdam Convention
-  and farmer groups in Myanmar campaign for a ban (status not confirmed).
-  ([FAO](https://www.fao.org/newsroom/detail/New-pesticide-guidelines-seek-faster-phase-out-of-risky-toxins/en),
-  [ILO](https://researchrepository.ilo.org/esploro/outputs/report/Banning-hazardous-pesticides-recommendations-for-Myanmar/995218984502676))
-- Rice disease sources found: IRRI says resistant varieties are the most practical blast control;
-  extension guides for sheath blight list drainage, moderate fertilizer and lower seeding density
-  before fungicide; bacterial blight and tungro are not controlled by fungicide (tungro: control
-  the leafhopper). ([IRRI](https://irri.org/node/355),
-  [PhilRice](https://www.philrice.gov.ph/wp-content/uploads/2023/02/Major-diseases-of-the-rice-plant-in-the-Philippines.pdf),
-  [TNAU](https://agritech.tnau.ac.in/crop_protection/crop_prot_crop%20diseases_cereals_paddy.html))
-- Not found: IRRI's own fungicide tables, WHO hazard-class criteria, per-crop pre-harvest waiting times.
+## 5. Myanmar regulatory rules & open verification items
 
-## 6. Proposed design
-
-Advice per **disease class** (66 rows), not per pathogen type, in three tiers, shown in this order:
-
-1. **Do first (cultural and clean-up):** remove infected parts, drain or space, resistant variety, clean tools.
-2. **Feeding:** how nutrition affects this disease (for example "avoid extra urea"). General only; no rates.
-3. **Spray, only if needed:** the *kind* of product (for example "a copper fungicide") and the
-   active ingredient names that are **registered in Myanmar and not banned or restricted**. Never a
-   dose, never a brand. Always with: "Check the product is registered, read the label, ask your
-   extension officer or agronomist."
-
-Rules the code enforces:
-- A banned or restricted ingredient can never be shown (checked against a list file, with a test).
-- Viruses show no spray against the virus; only the insect, and "remove sick plants".
-- Bacterial diseases never get a fungicide as the cure.
-- Safety line on every spray suggestion: protective gear, keep away from children, waiting time
-  before harvest on the label, do not spray in wind or rain (the Farm Simulation scheduler already has wind and rain gates).
-- Every row records its source and who reviewed it and when. Rows with no reviewer show only tiers 1 and 2.
-- High-severity detections say "see an agronomist" first.
-- Burmese text for all of it, reviewed by a native speaker.
-
-Data file: `disease_management.csv` with columns: class, cause, cultural, nutrition, spray_kind,
-active_ingredients, source, reviewed_by, reviewed_on. A separate `myanmar_banned_restricted.csv`.
-
-## 7. Decisions needed
-
-1. Who reviews the rows (an agronomist or the extension service)? Without a reviewer, only tiers 1 and 2 ship.
-2. Who transcribes the 41 banned and 7 restricted lists from the notifications?
-3. Show product groups only, or also registered brand names? (Recommended: groups only.)
-4. Replace the existing generic text in `disease_data.py`, or add this beside it? (Recommended: replace, so two sets of advice never disagree.)
+- **Pesticide Law (Pyidaungsu Hluttaw Law No. 14, 2016):** A Pesticide Registration Board registers products; the Plant Protection Division (PPD) administers registration. Banned active ingredients cannot be registered.
+- **Notification 5/2018 (7 restricted):** Methyl bromide, aluminium phosphide, magnesium phosphide, bromadiolone, zinc phosphide, brodifacoum, fenthion (transcribed from the scanned notification into `myanmar_banned_restricted.csv`).
+- **Notification 6/2018 (41 banned):** Supplied by the team and transcribed into `myanmar_banned_restricted.csv`, **not yet checked word-for-word against the official PPD PDF** (**VERIFY**).
+- **Still pending before full strict sign-off (`AGROGUARD_DISEASE_ADVICE_UNREVIEWED_SPRAYS=false`):**
+  1. Official agronomist/extension review of `disease_management.json` + native Burmese review (`disease_advice_reviews.json`).
+  2. PPD verification of Notification 6/2018 active ingredients and current registrations at `ppdmyanmar.org`.
+  3. Confirming whether `plant_disease_detection/app/ml/disease_data.py` legacy pathogen-level tips should be trimmed or kept aligned with `disease_management.json` so both never contradict.
