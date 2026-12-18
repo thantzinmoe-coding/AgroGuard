@@ -22,7 +22,17 @@ const HOP_BY_HOP_RESPONSE_HEADERS = new Set([
 
 function normalizeOrigin(value) {
   if (typeof value !== 'string') return '';
-  return value.trim().replace(/\/+$/, '');
+  const trimmed = value.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  // Accept bare hostnames (e.g. "my-app.up.railway.app") by defaulting to https.
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    return new URL(withScheme).origin;
+  } catch {
+    return '';
+  }
 }
 
 export function resolveUpstreamUrl(requestUrl, env = {}) {
