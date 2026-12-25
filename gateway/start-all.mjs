@@ -124,7 +124,14 @@ console.log(
   mongoUp
     ? '[setup] MongoDB (health updates & chat): 127.0.0.1:27017 is up'
     : '[setup] WARNING MongoDB not reachable on 127.0.0.1:27017 — Health Updates and chat history will not save.\n' +
-        '        Start local databases from the workspace root: docker compose up -d',
+        '        Start local services from the workspace root: docker compose up -d postgres mongo redis',
+)
+const redisUp = (await portOpen(6379)) || (await portOpen(6379, '::1'))
+console.log(
+  redisUp
+    ? '[setup] Redis (JWT sessions & revocation): 127.0.0.1:6379 is up'
+    : '[setup] WARNING Redis not reachable on 127.0.0.1:6379 — JWT authentication and session revocation will fail.\n' +
+        '        Start local services from the workspace root: docker compose up -d postgres mongo redis',
 )
 
 function withPythonPath(entry) {

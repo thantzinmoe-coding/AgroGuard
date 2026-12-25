@@ -1,9 +1,10 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Header, HTTPException, UploadFile, status
+from fastapi import APIRouter, Header, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 
+from app.core.exceptions import InternalServerError, ServiceUnavailableError
 from app.schemas.disease import DiseaseDetectionResponse
 from app.services.llm import get_disease_advice
 
@@ -72,9 +73,9 @@ async def disease_detect(
 
 async def _analyze_image(image_bytes: bytes, content_type: str, language: str) -> dict:
     if predict_image is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Machine learning models are not available. Install torch/torchvision and provide a trained model.",
+        raise ServiceUnavailableError(
+            "Machine learning models are not available. "
+            "Install torch/torchvision and provide a trained model."
         )
 
     try:
@@ -82,7 +83,7 @@ async def _analyze_image(image_bytes: bytes, content_type: str, language: str) -
         prediction = await run_in_threadpool(predict_image, image_bytes)
     except Exception as exc:
         logger.exception("Disease detection inference failed")
-        raise HTTPException(status_code=500, detail=f"Error analyzing image: {exc}") from exc
+        raise InternalServerError(f"Error analyzing image: {exc}") from exc
 
     is_healthy = prediction.get("is_healthy", False)
     plant_name = prediction.get("plant", "Unknown Plant")

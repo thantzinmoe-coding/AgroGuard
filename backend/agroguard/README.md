@@ -16,31 +16,33 @@ Run these commands from `backend/agroguard`:
 
 *(Or run `npm run start` from the workspace root to launch Vite, this API on `:8000`, the disease detection API on `:8001`, and the gateway on `:4000` together.)*
 
-## Authentication & User Profiles
+## Authentication & User Profiles (Redis-backed JWT)
 
-- Password hashing uses Python stdlib `hashlib.scrypt` (`src/app/core/security.py`), signed with HMAC-SHA256 JWT bearer tokens (`AGROGUARD_JWT_SECRET`).
+- Password hashing uses Python stdlib `hashlib.scrypt` (`src/app/core/security.py`), signed with HMAC-SHA256 JWT access and refresh tokens (`AGROGUARD_JWT_SECRET`).
+- Redis (`AGROGUARD_REDIS_URL`, `src/app/repositories/token_repo.py`) stores single-use rotating refresh tokens, per-token access `jti` blacklists (TTL-scoped), and per-user token version counters for instant session revocation.
 - Endpoints:
-  - `POST /api/v1/auth/signup` — create account with email, password, and display name
-  - `POST /api/v1/auth/login` — sign in with email and password
+  - `POST /api/v1/auth/signup` — create account and issue access + refresh tokens
+  - `POST /api/v1/auth/login` — sign in and issue access + refresh tokens
+  - `POST /api/v1/auth/refresh` — rotate refresh token (single-use in Redis) and return fresh tokens
+  - `POST /api/v1/auth/logout` — blacklist current access token and revoke supplied refresh token
+  - `POST /api/v1/auth/logout-all` — revoke all active sessions for the authenticated user
   - `GET /api/v1/me` — fetch authenticated farmer profile
   - `PATCH /api/v1/me` — update profile fields (`display_name`, `phone`, `region`, `township`, `farm_name`, `farm_size_acres`, `primary_crops`, `role`, `bio`)
-  - `POST /api/v1/me/change-password` — change password
-  - `POST /api/v1/auth/demo-login` — development/test helper only (returns `404` when `AGROGUARD_ENVIRONMENT=production`)
+  - `POST /api/v1/me/change-password` — change password, revoke all prior sessions in Redis, and return fresh rotated tokens
 
 ## Active API Route Groups (`src/app/api/v1/router.py`)
 
 | Prefix / Tag | Purpose |
 | --- | --- |
-| `GET /health`, `GET /health/live`, `GET /health/ready`, `GET /api/v1/health` | Liveness, PostgreSQL + MongoDB readiness probes, and environment metadata |
-| `/api/v1/auth/*`, `/api/v1/me*` | Email/password signup, login, profile read/update, password change |
+| `GET /health`, `GET /health/live`, `GET /health/ready`, `GET /api/v1/health` | Liveness, PostgreSQL + MongoDB + Redis readiness probes, and environment metadata |
+| `/api/v1/auth/*`, `/api/v1/me*` | Redis-backed JWT signup, login, refresh rotation, logout, logout-all, profile update, password change |
 | `/api/v1/dashboard*`, `/api/v1/analytics*` | Dashboard telemetry summaries and charts |
 | `/api/v1/ndvi*`, `/api/v1/regions*` | Regional satellite NDVI/VHI trends and Myanmar region lookup |
-| `/api/v1/crop-*` (`suggestion`, `explanation`, `suitability`, `profiles`) | GaussianNB + survival-rule crop recommendations, suitability scoring, and bilingual AI explanations |
-| `/api/v1/disease-advice`, `/api/v1/disease-decision`, `/api/v1/disease-detect` | Cultural/nutrition/spray management advice (`app/data/disease_management.json`, `disease_decisions.json`) checked against Myanmar pesticide rules, plus legacy PyTorch fallback endpoint *(active 5-group detection runs on `:8001` via `/api/v1/ml/*`)* |
+| `/api/v1/crop-*` (`suggestion`, `explanation`) | GaussianNB + survival-rule crop recommendations and bilingual AI explanations |
+| `/api/v1/disease-advice`, `/api/v1/disease-decision`, `/api/v1/disease-detect` | Cultural/nutrition/spray management advice (`src/app/data/disease_management.json`, `disease_decisions.json`) checked against Myanmar pesticide rules, plus legacy PyTorch fallback endpoint *(active 5-group detection runs on `:8001` via `/api/v1/ml/*`)* |
 | `/api/v1/health-updates*`, `/api/v1/photos*` | Community field reports, MongoDB GridFS image storage, photo quality checks, and token-gated agronomist review queue (`X-AgroGuard-Review-Token` / `AGROGUARD_REVIEW_TOKEN`) |
 | `/api/v1/chat*` | Streaming SSE bilingual farming chat (`POST /api/v1/chat`) and MongoDB conversation history |
-| `/api/v1/location*`, `/api/v1/fields*`, `/api/v1/observations*`, `/api/v1/assessments*`, `/api/v1/alerts*`, `/api/v1/devices*`, `/api/v1/growth*`, `/api/v1/mcp*` | Field weather, GIS/sensor observations, assessments, alerts, growth tracking, and external MCP server bridge |
-| `billing`, `export_quality`, `eu_export_quality`, `water_*`, `council`, `demo` | Backend routers retained for API compatibility (not surfaced in the current web sidebar) |
+| `/api/v1/location-weather`, `/api/v1/mcp*` | Location weather/soil climate lookup and external MCP server bridge |
 
 ## AI Chat (Hybrid Providers + Guardrails)
 
@@ -69,7 +71,6 @@ All settings live in [`src/app/core/config.py`](src/app/core/config.py) with the
 - **PostgreSQL URLs:** [`src/app/core/database.py`](src/app/core/database.py) normalizes `postgres://`, `postgresql://`, or Neon strings (`?sslmode=require&channel_binding=require`) to `postgresql+psycopg://` for Alembic migrations (`alembic/`) and `postgresql+asyncpg://` (mapping `sslmode` -> `ssl` and stripping `channel_binding`) for async FastAPI sessions.
 - **CORS:** `AGROGUARD_CORS_ORIGINS` accepts a JSON array (`["https://agroguard-v1.netlify.app"]`), a single URL (`https://agroguard-v1.netlify.app`), or a comma-separated list, stripping trailing slashes automatically.
 - **Database seeding:** Keep `AGROGUARD_INITIALIZE_DATABASE=false` in normal runs and use Alembic (`alembic upgrade head`); set `true` only if you want startup `create_all` + seed behavior.
-- **Telegram bot:** Set `AGROGUARD_TELEGRAM_BOT_TOKEN` and `AGROGUARD_TELEGRAM_CHAT_ID` (`AGROGUARD_TELEGRAM_POLLING_ENABLED=false` in multi-worker/cloud setups unless single-worker polling is intended).
 
 ## MCP Servers
 

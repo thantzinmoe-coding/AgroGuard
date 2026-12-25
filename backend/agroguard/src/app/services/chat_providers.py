@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 
 from app.core.config import Settings, get_settings
-from app.services.llm_provider_adapter import DEFAULT_ENDPOINTS
+
+GEMINI_OPENAI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai"
 
 
 @dataclass(frozen=True)
@@ -47,7 +48,7 @@ def configured_providers(settings: Settings | None = None) -> list[ChatProvider]
             ChatProvider(
                 name="gemini",
                 label=f"Gemini · {settings.gemini_model}",
-                endpoint=settings.gemini_endpoint or DEFAULT_ENDPOINTS["gemini"],
+                endpoint=settings.gemini_endpoint or GEMINI_OPENAI_ENDPOINT,
                 model=settings.gemini_model,
                 guard_model=settings.gemini_model,
                 api_key=settings.gemini_api_key.get_secret_value(),

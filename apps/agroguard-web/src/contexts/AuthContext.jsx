@@ -5,6 +5,7 @@ import {
   getCachedUser,
   getToken,
   logout as clearSession,
+  logoutAll as revokeAllSessions,
   setSession,
   updateCachedUser,
 } from '../lib/session.js'
@@ -73,8 +74,8 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const setAuthenticatedSession = useCallback((nextToken, nextUser) => {
-    setSession(nextToken, nextUser)
+  const setAuthenticatedSession = useCallback((nextToken, nextUser, nextRefreshToken = undefined) => {
+    setSession(nextToken, nextUser, nextRefreshToken)
     setTokenState(nextToken)
     setUser(nextUser)
     setLoading(false)
@@ -92,6 +93,13 @@ export function AuthProvider({ children }) {
     setLoading(false)
   }, [])
 
+  const signOutAll = useCallback(async () => {
+    await revokeAllSessions()
+    setTokenState('')
+    setUser(null)
+    setLoading(false)
+  }, [])
+
   return (
     <AuthContext.Provider
       value={{
@@ -103,6 +111,7 @@ export function AuthProvider({ children }) {
         setAuthenticatedSession,
         updateUser,
         signOut,
+        signOutAll,
       }}
     >
       {children}

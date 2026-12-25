@@ -8,8 +8,6 @@ from app.main import app
 from app.services import agriculture_data as ad
 from app.services import climate
 
-pytestmark = pytest.mark.asyncio
-
 
 def test_every_ndvi_region_has_names_a_level_and_a_centre():
     regions = ad.ndvi_regions()
@@ -68,6 +66,7 @@ async def _get(pcode: str) -> httpx.Response:
         )
 
 
+@pytest.mark.asyncio
 async def test_correlation_pairs_months_and_reports_two_factors(monkeypatch):
     # rainfall that follows the wet season (June to October), flat temperature
     wet = lambda m: 10.0 if 6 <= m <= 10 else 1.0  # noqa: E731
@@ -82,12 +81,14 @@ async def test_correlation_pairs_months_and_reports_two_factors(monkeypatch):
     assert "NASA POWER" in body["source"]
 
 
+@pytest.mark.asyncio
 async def test_unknown_region_and_nasa_outage_are_clear_errors(monkeypatch):
     assert (await _get("MMR999")).status_code == 404
     _mock_nasa(monkeypatch, {}, status=503)
     assert (await _get("MMR010")).status_code == 502
 
 
+@pytest.mark.asyncio
 async def test_regions_endpoint_serves_names():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client:
         response = await client.get("/api/v1/analytics/ndvi-regions")

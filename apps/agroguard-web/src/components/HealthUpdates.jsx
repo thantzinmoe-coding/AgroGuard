@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { API_BASE_URL, DEMO_FIELD_ID } from '../api';
+import { API_BASE_URL } from '../api';
 import { PLANT_GROUPS } from '../data/plantGroups';
 import { loadCropConditions } from '../lib/cropConditions';
 import PhotoPicker from './PhotoPicker';
@@ -43,7 +43,6 @@ export default function HealthUpdates() {
   const lastConditions = useMemo(() => loadCropConditions(), []);
 
   const [updates, setUpdates] = useState([]);
-  const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
   const [diseasedOnly, setDiseasedOnly] = useState(false);
@@ -84,15 +83,6 @@ export default function HealthUpdates() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE_URL}/fields/${DEMO_FIELD_ID}/alerts`)
-      .then((response) => (response.ok ? response.json() : []))
-      .then((data) => { if (active) setAlerts(Array.isArray(data) ? data : []); })
-      .catch(() => { if (active) setAlerts([]); });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
     setLoading(true);
     fetch(`${API_BASE_URL}/health-updates?diseased_only=${diseasedOnly}`)
       .then(async (response) => {
@@ -106,18 +96,6 @@ export default function HealthUpdates() {
   }, [diseasedOnly, t]);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-
-  const updateAlert = async (id, action) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/alerts/${id}/${action}`, { method: 'PATCH' });
-      if (response.ok) {
-        const updated = await response.json();
-        setAlerts((current) => current.map((alert) => (alert.id === id ? updated : alert)));
-      }
-    } catch (error) {
-      console.error('Error updating alert:', error);
-    }
-  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -461,29 +439,6 @@ export default function HealthUpdates() {
         </div>
 
         <div>
-          {alerts.length > 0 && (
-            <div style={{ marginBottom: '2rem' }}>
-              <h2>Field alerts</h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {alerts.map((alert) => (
-                  <div key={alert.id} className="glass-panel" style={{ padding: '1rem', borderLeft: `4px solid ${alert.severity === 'critical' ? '#e5322d' : '#d77a11'}` }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
-                      <strong>{alert.severity.toUpperCase()} · {alert.riskType}</strong>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{alert.status}</span>
-                    </div>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: '0.5rem 0 0.75rem' }}>{alert.message}</p>
-                    {alert.status !== 'resolved' && (
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        {alert.status === 'open' && <button type="button" className="btn btn-outline" onClick={() => updateAlert(alert.id, 'acknowledge')}>Acknowledge</button>}
-                        <button type="button" className="btn btn-primary" onClick={() => updateAlert(alert.id, 'resolve')}>Resolve</button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div className="health-list-head">
             <h2>{t('health.recent')}</h2>
             <div className="health-filter" role="group" aria-label={t('health.recent')}>

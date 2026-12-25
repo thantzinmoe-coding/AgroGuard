@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Query
 
+from app.core.exceptions import BadGatewayError, NotFoundError, ServiceUnavailableError
 from app.services.agriculture_data import (
     AgricultureDatasetError,
     crop_analysis,
@@ -20,10 +21,7 @@ def _run(operation):
     try:
         return operation()
     except AgricultureDatasetError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
+        raise ServiceUnavailableError(str(exc)) from exc
 
 
 @router.get("/dataset-summary")
@@ -56,9 +54,9 @@ async def get_ndvi_environment_correlation(pcode: str = Query(min_length=3, max_
     try:
         return await ndvi_environment_correlation(pcode)
     except AgricultureDatasetError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+        raise NotFoundError(str(exc)) from exc
     except ClimateUnavailableError as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+        raise BadGatewayError(str(exc)) from exc
 
 
 @router.get("/ndvi-data")

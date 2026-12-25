@@ -1,7 +1,7 @@
-from typing import Dict, List, Any
+from typing import Any
 
 # Maps frontend crop buttons to dataset folder prefixes
-CROP_PREFIX_MAP: Dict[str, List[str]] = {
+CROP_PREFIX_MAP: dict[str, list[str]] = {
     # Group 1
     "Rice": ["Rice___", "rice_"],
     "Corn (Maize)": ["Corn___", "Corn_(maize)___"],
@@ -30,7 +30,13 @@ CROP_PREFIX_MAP: Dict[str, List[str]] = {
     # Tomato and pepper fruit classes are named "Tomato_Fruit_Ripe" and
     # "Pepper_Fruit" (no "___"), so the fruit prefixes stop at "_Fruit".
     "Tomato": ["Tomato_Leaf___", "Tomato_Fruit", "Tomato___"],
-    "Pepper / Chili": ["Pepper_Leaf___", "Pepper_Fruit", "Chili_Leaf___", "Chili_Fruit", "Pepper,_bell___"],
+    "Pepper / Chili": [
+        "Pepper_Leaf___",
+        "Pepper_Fruit",
+        "Chili_Leaf___",
+        "Chili_Fruit",
+        "Pepper,_bell___",
+    ],
     "Eggplant": ["Eggplant___", "Eggplant "],
     "Pineapple": ["Pineapple___"],
     "Watermelon": ["Watermelon___"],
@@ -39,17 +45,29 @@ CROP_PREFIX_MAP: Dict[str, List[str]] = {
 # The crops each group model is meant to diagnose (the crop buttons in the
 # frontend's plantGroups.js). A class outside these crops, such as the stray
 # Tomato_Leaf classes in Group 1, is never returned for that group.
-GROUP_CROPS: Dict[str, List[str]] = {
-    "Group_1_Grains_Legumes_Oilseeds": ["Rice", "Corn (Maize)", "Soybean", "Peanut (Groundnut)", "Sesame"],
+GROUP_CROPS: dict[str, list[str]] = {
+    "Group_1_Grains_Legumes_Oilseeds": [
+        "Rice",
+        "Corn (Maize)",
+        "Soybean",
+        "Peanut (Groundnut)",
+        "Sesame",
+    ],
     "Group_2_Palms_Industrial_Trees": ["Coconut", "Oil Palm", "Rubber", "Cashew", "Black Pepper"],
     "Group_3_Beverage_Sugar_Root_Crops": ["Cassava", "Coffee", "Sugarcane", "Tea", "Cacao"],
     "Group_4_Orchard_Tree_Fruits": ["Banana", "Durian", "Mango", "Papaya", "Dragon Fruit"],
-    "Group_5_Vegetables_Vine_Fruits": ["Tomato", "Pepper / Chili", "Eggplant", "Pineapple", "Watermelon"],
+    "Group_5_Vegetables_Vine_Fruits": [
+        "Tomato",
+        "Pepper / Chili",
+        "Eggplant",
+        "Pineapple",
+        "Watermelon",
+    ],
 }
 
 # Fruit grading classes that carry no "Crop___Disease" split. A None disease
 # means the fruit is healthy.
-FRUIT_GRADE_CLASSES: Dict[str, Dict[str, Any]] = {
+FRUIT_GRADE_CLASSES: dict[str, dict[str, Any]] = {
     "Pepper_Fruit": {"plant": "Pepper Fruit", "disease": None},
     "Tomato_Fruit_Ripe": {"plant": "Tomato Fruit", "disease": None},
     "Tomato_Fruit_Unripe": {"plant": "Tomato Fruit", "disease": None},
@@ -70,7 +88,7 @@ def is_fruit_class(class_name: str) -> bool:
     return "_fruit" in class_name.lower()
 
 
-SCIENTIFIC_NAMES: Dict[str, str] = {
+SCIENTIFIC_NAMES: dict[str, str] = {
     "Rice": "Oryza sativa",
     "Corn": "Zea mays",
     "Soybean": "Glycine max",
@@ -100,7 +118,7 @@ SCIENTIFIC_NAMES: Dict[str, str] = {
 }
 
 # Specific agronomic profiles for common pathogen types
-PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
+PATHOGEN_KNOWLEDGE_BASE: dict[str, dict[str, list[str]]] = {
     "anthracnose": {
         "visibleSymptoms": [
             "Dark brown to black sunken lesions on leaves, stems, or ripening fruit.",
@@ -114,13 +132,19 @@ PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
         ],
         "treatmentRecommendations": [
             "Prune and destroy heavily infected leaves, twigs, and mummified fruits.",
-            "Apply copper-based fungicides (Copper oxychloride) or Mancozeb/Azoxystrobin as directed.",
+            (
+                "Apply copper-based fungicides (Copper oxychloride) "
+                "or Mancozeb/Azoxystrobin as directed."
+            ),
             "Sanitize pruning shears with 70% alcohol between cuts.",
         ],
         "preventionRecommendations": [
             "Maintain proper tree/plant spacing to improve sunlight and airflow.",
             "Avoid overhead irrigation late in the afternoon.",
-            "Use post-harvest hot water treatment (52°C for 5 minutes) on orchard fruits like Mango.",
+            (
+                "Use post-harvest hot water treatment (52°C for 5 minutes) "
+                "on orchard fruits like Mango."
+            ),
         ],
     },
     "blight": {
@@ -136,7 +160,10 @@ PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
         ],
         "treatmentRecommendations": [
             "Remove infected lower leaves immediately to slow upward spore spread.",
-            "For fungal blight, apply Chlorothalonil, Mancozeb, or Metalaxyl; for bacterial blight, use Copper hydroxide.",
+            (
+                "For fungal blight, apply Chlorothalonil, Mancozeb, or Metalaxyl; "
+                "for bacterial blight, use Copper hydroxide."
+            ),
             "Drain standing water from field furrows.",
         ],
         "preventionRecommendations": [
@@ -156,7 +183,10 @@ PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
             "Windborne urediniospores thriving in moderate temperatures with morning dew.",
         ],
         "treatmentRecommendations": [
-            "Apply systemic triazole fungicides (Hexaconazole, Propiconazole) or strobilurins at early pustule appearance.",
+            (
+                "Apply systemic triazole fungicides (Hexaconazole, Propiconazole) "
+                "or strobilurins at early pustule appearance."
+            ),
             "Use Bordeaux mixture or copper sprays as a protective barrier.",
         ],
         "preventionRecommendations": [
@@ -177,20 +207,38 @@ PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
             "Propagation from infected cuttings, tubers, or suckers.",
         ],
         "treatmentRecommendations": [
-            "Rogue (uproot and destroy) severely virus-infected plants immediately to protect neighboring crops.",
-            "Control insect vectors using Neem oil, sticky yellow traps, or targeted systemic insecticides (Imidacloprid).",
+            (
+                "Rogue (uproot and destroy) severely virus-infected plants immediately "
+                "to protect neighboring crops."
+            ),
+            (
+                "Control insect vectors using Neem oil, sticky yellow traps, "
+                "or targeted systemic insecticides (Imidacloprid)."
+            ),
             "Note: Chemical fungicides cannot cure viral infections once inside the plant.",
         ],
         "preventionRecommendations": [
-            "Use strictly virus-free tissue culture plantlets, clean cassava stakes, or certified seeds.",
-            "Control weeds around field borders that act as alternative hosts for whiteflies and aphids.",
+            (
+                "Use strictly virus-free tissue culture plantlets, "
+                "clean cassava stakes, or certified seeds."
+            ),
+            (
+                "Control weeds around field borders that act as alternative hosts "
+                "for whiteflies and aphids."
+            ),
             "Install insect-proof netting in vegetable nurseries.",
         ],
     },
     "mildew": {
         "visibleSymptoms": [
-            "White, talcum-like powdery fungal growth on leaves, shoots, or flower panicles (Powdery Mildew).",
-            "Yellow angular leaf spots bounded by leaf veins with grayish fuzz underneath (Downy Mildew).",
+            (
+                "White, talcum-like powdery fungal growth on leaves, shoots, "
+                "or flower panicles (Powdery Mildew)."
+            ),
+            (
+                "Yellow angular leaf spots bounded by leaf veins with grayish fuzz "
+                "underneath (Downy Mildew)."
+            ),
             "Blossom drop and deformed young fruit.",
         ],
         "possibleCauses": [
@@ -208,7 +256,10 @@ PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
     },
     "rot": {
         "visibleSymptoms": [
-            "Soft, water-soaked, dark brown or black decaying lesions on roots, stems, buds, or fruits.",
+            (
+                "Soft, water-soaked, dark brown or black decaying lesions on roots, "
+                "stems, buds, or fruits."
+            ),
             "Foul odor or gummy/reddish ooze bleeding from trunk bark or split stalks.",
             "Wilting and yellowing of the upper crown/canopy.",
         ],
@@ -217,8 +268,14 @@ PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
             "Waterlogged, poorly drained clay soils and root/trunk wounding.",
         ],
         "treatmentRecommendations": [
-            "Excise rotted bark/tissue and paint trunk wounds with Copper oxychloride or Phosphorous acid paste.",
-            "Apply soil drenching with Trichoderma harzianum bio-fungicide or Metalaxyl around the root zone.",
+            (
+                "Excise rotted bark/tissue and paint trunk wounds with Copper oxychloride "
+                "or Phosphorous acid paste."
+            ),
+            (
+                "Apply soil drenching with Trichoderma harzianum bio-fungicide "
+                "or Metalaxyl around the root zone."
+            ),
             "Harvest and remove infected pods/fruits from the orchard floor immediately.",
         ],
         "preventionRecommendations": [
@@ -229,7 +286,7 @@ PATHOGEN_KNOWLEDGE_BASE: Dict[str, Dict[str, List[str]]] = {
 }
 
 
-def parse_class_label(raw_class_name: str) -> Dict[str, Any]:
+def parse_class_label(raw_class_name: str) -> dict[str, Any]:
     """
     Converts raw folder names like 'Mango_Leaf___Anthracnose' or 'Rice___Healthy'
     into structured details matching DiseaseDetectionPage.jsx.
@@ -282,7 +339,7 @@ def parse_class_label(raw_class_name: str) -> Dict[str, Any]:
     }
 
 
-def build_agronomic_details(raw_class_name: str, confidence: float) -> Dict[str, Any]:
+def build_agronomic_details(raw_class_name: str, confidence: float) -> dict[str, Any]:
     parsed = parse_class_label(raw_class_name)
 
     # 1. Handle Non-Plant / Rejected Background Image
@@ -352,28 +409,46 @@ def build_agronomic_details(raw_class_name: str, confidence: float) -> Dict[str,
         matched_profile = PATHOGEN_KNOWLEDGE_BASE["blight"]
     elif "rust" in lower_name:
         matched_profile = PATHOGEN_KNOWLEDGE_BASE["rust"]
-    elif any(k in lower_name for k in ["virus", "mosaic", "curl", "tungro", "turgro", "bunchy", "mottle", "phyllody"]):
+    elif any(
+        k in lower_name
+        for k in ["virus", "mosaic", "curl", "tungro", "turgro", "bunchy", "mottle", "phyllody"]
+    ):
         matched_profile = PATHOGEN_KNOWLEDGE_BASE["virus"]
     elif "mildew" in lower_name:
         matched_profile = PATHOGEN_KNOWLEDGE_BASE["mildew"]
-    elif any(k in lower_name for k in ["rot", "wilt", "ganoderma", "bleeding", "die_back", "dieback"]):
+    elif any(
+        k in lower_name
+        for k in ["rot", "wilt", "ganoderma", "bleeding", "die_back", "dieback"]
+    ):
         matched_profile = PATHOGEN_KNOWLEDGE_BASE["rot"]
 
     # Default fallback for leaf spots, pests, or other specific classes
     if matched_profile is None:
         matched_profile = {
             "visibleSymptoms": [
-                f"Characteristic {parsed['detectedDisease']} lesions and discoloration on {parsed['plantName']}.",
+                (
+                    f"Characteristic {parsed['detectedDisease']} lesions and discoloration "
+                    f"on {parsed['plantName']}."
+                ),
                 "Localized tissue damage reducing photosynthetic surface area.",
                 "Stress symptoms spreading across affected leaves or fruit skin.",
             ],
             "possibleCauses": [
                 f"Pathogen or pest associated with {parsed['detectedDisease']}.",
-                "Warm, humid Southeast Asian field conditions favoring spore germination or pest activity.",
+                (
+                    "Warm, humid Southeast Asian field conditions favoring spore "
+                    "germination or pest activity."
+                ),
             ],
             "treatmentRecommendations": [
-                f"Prune and safely dispose of leaves/fruits heavily affected by {parsed['detectedDisease']}.",
-                "Apply an appropriate broad-spectrum fungicide or targeted agricultural spray recommended by local extension officers.",
+                (
+                    "Prune and safely dispose of leaves/fruits heavily affected "
+                    f"by {parsed['detectedDisease']}."
+                ),
+                (
+                    "Apply an appropriate broad-spectrum fungicide or targeted agricultural "
+                    "spray recommended by local extension officers."
+                ),
                 "Avoid applying high-nitrogen fertilizers until the infection is controlled.",
             ],
             "preventionRecommendations": [

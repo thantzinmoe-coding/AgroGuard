@@ -19,7 +19,6 @@ package.json
 package-lock.json
 README.md
 backend/agroguard/tests/
-backend/agroguard/run_council_api.py
 backend/agroguard/*.egg-info/
 plant_disease_detection/runs/
 plant_disease_detection/1_scripts/

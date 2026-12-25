@@ -134,7 +134,7 @@ function AuthModal({ mode, onModeChange, onClose, onSuccess }) {
               email: cleanEmail,
               password,
             })
-      setAuthenticatedSession(authBody.access_token, authBody.user)
+      setAuthenticatedSession(authBody.access_token, authBody.user, authBody.refresh_token)
       onSuccess()
     } catch (error) {
       setFailed(true)

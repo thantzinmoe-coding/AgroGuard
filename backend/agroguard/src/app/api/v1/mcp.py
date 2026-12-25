@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 
 from app.core.config import MCPServerConfig, Settings, get_settings
+from app.core.exceptions import BadGatewayError, NotFoundError
 from app.schemas.mcp import (
     MCPServerStatus,
     MCPToolCallRequest,
@@ -18,10 +19,7 @@ def _server(settings: Settings, name: str) -> MCPServerConfig:
     for cfg in settings.mcp_servers:
         if cfg.name == name:
             return cfg
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"No MCP server named {name!r} is configured.",
-    )
+    raise NotFoundError(f"No MCP server named {name!r} is configured.")
 
 
 def _target(cfg: MCPServerConfig) -> str:
@@ -54,9 +52,7 @@ async def mcp_tools(name: str, settings: Annotated[Settings, Depends(get_setting
     try:
         return await mcp_client.list_tools(cfg)
     except MCPError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
-        ) from exc
+        raise BadGatewayError(str(exc)) from exc
 
 
 @router.post(
@@ -74,9 +70,7 @@ async def mcp_call_tool(
     try:
         result = await mcp_client.call_tool(cfg, tool, body.arguments)
     except MCPError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
-        ) from exc
+        raise BadGatewayError(str(exc)) from exc
     return MCPToolCallResponse(
         server=name,
         tool=tool,

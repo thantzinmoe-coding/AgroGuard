@@ -21,11 +21,11 @@ stop: ## Stop any local processes listening on ports 4000, 5173, 8000, 8001
 verify: ## Run gateway end-to-end health checks against running services
 	npm run verify
 
-db-up: ## Start local Postgres/PostGIS and MongoDB containers only
-	docker compose up -d postgres mongo
+db-up: ## Start local Postgres/PostGIS, MongoDB, and Redis containers
+	docker compose up -d postgres mongo redis
 
-db-down: ## Stop local database containers
-	docker compose stop postgres mongo
+db-down: ## Stop local database and Redis containers
+	docker compose stop postgres mongo redis
 
 docker-up: ## Build and start full containerized stack (Postgres, MongoDB, API, Disease API)
 	docker compose up --build

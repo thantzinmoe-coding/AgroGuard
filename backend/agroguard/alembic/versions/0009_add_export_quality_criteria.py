@@ -6,6 +6,7 @@ Create Date: 2026-10-22
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0009"

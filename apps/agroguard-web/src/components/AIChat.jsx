@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { MessageCircle, Send, Bot, User, Sparkles, PanelLeft, Plus, Trash2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { API_BASE_URL } from '../api';
 import ChatMessageText from './ChatMessageText';
 import {
   clearHistory,
@@ -13,7 +12,7 @@ import {
   rememberConversation,
   startNewConversation,
 } from '../lib/chatHistory';
-import { getToken } from '../lib/session';
+import { authFetch } from '../lib/session';
 
 export default function AIChat() {
   const { t, language } = useLanguage();
@@ -48,7 +47,7 @@ export default function AIChat() {
   const [activeModel, setActiveModel] = useState('');
 
   const refreshList = async () => {
-    const list = await listConversations(getToken());
+    const list = await listConversations();
     if (Array.isArray(list)) {
       setListError(null);
       setConversations(list);
@@ -105,12 +104,8 @@ export default function AIChat() {
     streamedTextRef.current = '';
 
     try {
-      const response = await fetch(`${API_BASE_URL}/chat`, {
+      const response = await authFetch('/chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
-        },
         body: JSON.stringify({ 
           messages: currentMessages.map(m => ({ role: m.role, content: m.content })),
           language: language,

@@ -1,9 +1,10 @@
-import os
 import json
+import os
+
 import torch
 import torch.nn as nn
-from torchvision import models, transforms
 from PIL import Image
+from torchvision import models, transforms
 
 # Global variables to hold the loaded model and classes
 _model = None
@@ -20,7 +21,7 @@ def load_model():
     if not os.path.exists(model_path) or not os.path.exists(classes_path):
         return False
         
-    with open(classes_path, 'r') as f:
+    with open(classes_path) as f:
         _class_names = json.load(f)
         
     # Initialize ResNet18

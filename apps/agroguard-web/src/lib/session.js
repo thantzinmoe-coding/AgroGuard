@@ -1,12 +1,23 @@
 import { API_BASE_URL } from '../api.js'
 
 export const TOKEN_KEY = 'agroguard_token'
+export const REFRESH_TOKEN_KEY = 'agroguard_refresh_token'
 export const USER_KEY = 'agroguard_user'
 export const SESSION_EVENT = 'agroguard:session'
+
+let refreshInFlight = null
 
 export function getToken() {
   try {
     return localStorage.getItem(TOKEN_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function getRefreshToken() {
+  try {
+    return localStorage.getItem(REFRESH_TOKEN_KEY) || ''
   } catch {
     return ''
   }
@@ -21,12 +32,20 @@ export function getCachedUser() {
   }
 }
 
-export function setSession(token, user = null) {
+export function setSession(token, user = null, refreshToken = undefined) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
-    if (token && user) localStorage.setItem(USER_KEY, JSON.stringify(user))
-    else if (!token) localStorage.removeItem(USER_KEY)
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token)
+      if (typeof refreshToken === 'string') {
+        if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
+        else localStorage.removeItem(REFRESH_TOKEN_KEY)
+      }
+      if (user) localStorage.setItem(USER_KEY, JSON.stringify(user))
+    } else {
+      localStorage.removeItem(TOKEN_KEY)
+      localStorage.removeItem(REFRESH_TOKEN_KEY)
+      localStorage.removeItem(USER_KEY)
+    }
   } catch {
     /* storage blocked: session lives in memory for this visit */
   }
@@ -43,20 +62,106 @@ export function updateCachedUser(user) {
   window.dispatchEvent(new Event(SESSION_EVENT))
 }
 
-export function logout() {
-  setSession('', null)
+export async function refreshSession() {
+  if (refreshInFlight) return refreshInFlight
+
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) return null
+
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      })
+      if (!response.ok) {
+        if (response.status === 401) {
+          setSession('', null, '')
+        }
+        return null
+      }
+      const body = await response.json().catch(() => null)
+      if (!body?.access_token) return null
+      setSession(body.access_token, body.user || getCachedUser(), body.refresh_token || '')
+      return body.access_token
+    } catch {
+      return null
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+
+  return refreshInFlight
 }
 
-export async function authFetch(path, init = {}) {
+export function logout() {
   const token = getToken()
-  return fetch(`${API_BASE_URL}${path}`, {
+  const refreshToken = getRefreshToken()
+  setSession('', null, '')
+
+  if (token) {
+    fetch(`${API_BASE_URL}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ refresh_token: refreshToken || null }),
+      keepalive: true,
+    }).catch(() => {
+      /* local session is already cleared; ignore network errors during sign-out */
+    })
+  }
+}
+
+export async function logoutAll() {
+  const token = getToken()
+  if (token) {
+    try {
+      await fetch(`${API_BASE_URL}/auth/logout-all`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        keepalive: true,
+      })
+    } catch {
+      /* clear local session even if server is unreachable */
+    }
+  }
+  setSession('', null, '')
+}
+
+function buildAuthInit(init, token) {
+  return {
     ...init,
     headers: {
       ...(init.body && !(init.body instanceof FormData) ? { 'content-type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init.headers || {}),
     },
-  })
+  }
+}
+
+export async function authFetch(path, init = {}) {
+  const token = getToken()
+  let response = await fetch(`${API_BASE_URL}${path}`, buildAuthInit(init, token))
+
+  if (
+    response.status === 401 &&
+    getRefreshToken() &&
+    path !== '/auth/refresh' &&
+    path !== '/auth/logout' &&
+    path !== '/auth/logout-all'
+  ) {
+    const rotated = await refreshSession()
+    if (rotated) {
+      response = await fetch(`${API_BASE_URL}${path}`, buildAuthInit(init, rotated))
+    }
+  }
+
+  return response
 }
 
 function extractErrorDetail(body, status, fallback) {
@@ -69,7 +174,7 @@ function extractErrorDetail(body, status, fallback) {
     }
   }
   if (status >= 500) {
-    return 'Server error. Check that the AgroGuard API and PostgreSQL are running.'
+    return 'Server error. Check that the AgroGuard API, PostgreSQL, and Redis are running.'
   }
   return fallback || `Request failed (HTTP ${status}).`
 }
@@ -100,7 +205,7 @@ export async function signup({ displayName, email, password }) {
     { display_name: displayName, email, password },
     { fallbackError: 'Could not create account.' },
   )
-  setSession(body.access_token, body.user)
+  setSession(body.access_token, body.user, body.refresh_token || '')
   return body
 }
 
@@ -110,7 +215,7 @@ export async function login({ email, password }) {
     { email, password },
     { fallbackError: 'Sign-in failed.' },
   )
-  setSession(body.access_token, body.user)
+  setSession(body.access_token, body.user, body.refresh_token || '')
   return body
 }
 
@@ -151,10 +256,14 @@ export async function updateProfile(payload) {
   return body
 }
 
-export function changePassword({ currentPassword, newPassword }) {
-  return postJson(
+export async function changePassword({ currentPassword, newPassword }) {
+  const body = await postJson(
     '/me/change-password',
     { current_password: currentPassword, new_password: newPassword },
     { auth: true, fallbackError: 'Could not change password.' },
   )
+  if (body?.access_token) {
+    setSession(body.access_token, getCachedUser(), body.refresh_token || '')
+  }
+  return body
 }

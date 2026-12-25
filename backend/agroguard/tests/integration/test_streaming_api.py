@@ -42,7 +42,9 @@ async def test_chat_returns_valid_sse_json_without_api_key(no_chat_models) -> No
 
 
 @pytest.mark.asyncio
-async def test_crop_explanation_returns_valid_sse_json_without_api_key() -> None:
+async def test_crop_explanation_returns_valid_sse_json_without_api_key(
+    no_chat_models,
+) -> None:
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.post(

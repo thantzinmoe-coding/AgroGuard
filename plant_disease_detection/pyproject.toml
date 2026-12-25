@@ -31,9 +31,6 @@ dev = [
 where = ["src"]
 include = ["app*"]
 
-[tool.setuptools.package-data]
-app = ["ml/weights/*"]
-
 [tool.pytest.ini_options]
 addopts = "-q"
 pythonpath = ["src", "."]

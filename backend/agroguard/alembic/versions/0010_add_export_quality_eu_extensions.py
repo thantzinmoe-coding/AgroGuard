@@ -7,6 +7,7 @@ Create Date: 2026-10-23
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0010"
@@ -19,7 +20,10 @@ def upgrade() -> None:
     # Both columns are additive and nullable -- existing rows become
     # honestly "unspecified" (NULL), never guessed or backfilled.
     op.add_column("export_lots", sa.Column("fruit_code", sa.String(50), nullable=True))
-    op.add_column("export_certificates", sa.Column("certificate_type", sa.String(30), nullable=True))
+    op.add_column(
+        "export_certificates",
+        sa.Column("certificate_type", sa.String(30), nullable=True),
+    )
 
 
 def downgrade() -> None:

@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 
+from app.core.exceptions import ServiceUnavailableError
 from app.ml.plant_recommender import (
     PlantDatasetUnavailableError,
     recommend_crops,
@@ -41,10 +42,7 @@ def crop_suggestion(request: CropSuggestionRequest) -> CropSuggestionResponse:
             limit=4,
         )
     except PlantDatasetUnavailableError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
+        raise ServiceUnavailableError(str(exc)) from exc
 
     primary = recommendations[0]
     return CropSuggestionResponse(
@@ -90,8 +88,5 @@ def plant_suggestions(request: PlantSuggestionRequest) -> PlantSuggestionRespons
             language=request.language,
         )
     except PlantDatasetUnavailableError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
+        raise ServiceUnavailableError(str(exc)) from exc
     return PlantSuggestionResponse(recommendations=recommendations)

@@ -12,7 +12,12 @@ def test_report_gives_accuracy_balanced_accuracy_and_per_class_recall() -> None:
     report = eval_report([0, 0, 0, 1], [0, 0, 1, 1], ["blast", "healthy"])
     assert report["test_images"] == 4
     assert report["accuracy"] == 0.75
-    assert report["per_class"][0] == {"class": "blast", "support": 3, "recall": 0.6667, "precision": 1.0}
+    assert report["per_class"][0] == {
+        "class": "blast",
+        "support": 3,
+        "recall": 0.6667,
+        "precision": 1.0,
+    }
     assert report["balanced_accuracy"] == round((2 / 3 + 1.0) / 2, 4)
 
 

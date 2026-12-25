@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../api.js'
+import { authFetch } from './session.js'
 
 const KEY = 'agroguard.chatConversation'
 
@@ -30,7 +30,7 @@ export function startNewConversation() {
 
 export async function loadHistory(id) {
   try {
-    const response = await fetch(`${API_BASE_URL}/chat/history?conversation_id=${encodeURIComponent(id)}`)
+    const response = await authFetch(`/chat/history?conversation_id=${encodeURIComponent(id)}`)
     if (!response.ok) return []
     const saved = await response.json()
     return saved.map(({ role, content }) => ({ role, content }))
@@ -41,7 +41,7 @@ export async function loadHistory(id) {
 
 export async function clearHistory(id) {
   try {
-    await fetch(`${API_BASE_URL}/chat/history?conversation_id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await authFetch(`/chat/history?conversation_id=${encodeURIComponent(id)}`, { method: 'DELETE' })
   } catch {
     /* nothing saved to clear */
   }
@@ -83,12 +83,10 @@ export function openConversation(id) {
   }
 }
 
-export async function listConversations(token) {
+export async function listConversations() {
   try {
     const ids = knownConversations().join(',')
-    const response = await fetch(`${API_BASE_URL}/chat/conversations?ids=${encodeURIComponent(ids)}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const response = await authFetch(`/chat/conversations?ids=${encodeURIComponent(ids)}`)
     if (response.ok) return await response.json()
     const body = await response.json().catch(() => null)
     return { error: typeof body?.detail === 'string' ? body.detail : '' }

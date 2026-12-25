@@ -23,7 +23,6 @@ dependencies = [
     "python-multipart>=0.0.20,<1.0",
     "sqlalchemy>=2.0,<3.0",
     "greenlet>=3.0,<4.0",
-    "truststore>=0.10,<1.0",
     "scikit-learn>=1.7,<1.8",
     "uvicorn[standard]>=0.34,<1.0",
     # Added during the unified-workspace reconciliation (2026-10-16) to carry
@@ -34,6 +33,8 @@ dependencies = [
     "Pillow>=9.0.0",
     # Health updates (photos, K-means masks) live in MongoDB + GridFS.
     "pymongo>=4.13,<5",
+    # Redis backs JWT refresh token rotation and access token revocation.
+    "redis>=5.2,<6.0",
 ]
 
 [project.optional-dependencies]

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 import uuid
@@ -18,6 +17,7 @@ from app.core.database import dispose_engine
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, request_id_ctx
 from app.core.mongo import close_mongo_client
+from app.core.redis import close_redis_client
 
 logger = logging.getLogger("app.http")
 
@@ -77,18 +77,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
         await init_database()
 
-    telegram_task = None
-    if settings.telegram_polling_enabled and settings.telegram_bot_token:
-        from app.services.telegram_bot import run_telegram_polling
-
-        telegram_task = asyncio.create_task(run_telegram_polling())
-
     try:
         yield
     finally:
-        if telegram_task:
-            telegram_task.cancel()
-            await asyncio.gather(telegram_task, return_exceptions=True)
+        await close_redis_client()
         await close_mongo_client()
         await dispose_engine()
 

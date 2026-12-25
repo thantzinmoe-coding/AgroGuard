@@ -2,12 +2,7 @@ from sqlalchemy import select
 
 import app.models  # noqa: F401
 from app.core.database import Base, engine, session_factory
-from app.models.crop_profile import CropProfile
-from app.models.crop_requirement import CropRequirement
-from app.models.field import Field
-from app.models.field_context_snapshot import FieldContextSnapshot
 from app.models.region import Region
-from app.models.sensor_device import SensorDevice
 
 REGIONS_DATA = [
     ("MMR001", "Sagaing Region", "စစ်ကိုင်းတိုင်းဒေသကြီး"),
@@ -36,67 +31,10 @@ async def init_database() -> None:
         await conn.run_sync(Base.metadata.create_all)
 
     async with session_factory() as session:
-        existing = await session.execute(select(CropProfile).limit(1))
+        existing = await session.execute(select(Region).limit(1))
         if existing.scalar_one_or_none():
             return
 
         for pcode, name_en, name_my in REGIONS_DATA:
             session.add(Region(pcode=pcode, name_en=name_en, name_my=name_my))
-
-        maize = CropProfile(
-            name="Maize",
-            description="Maize (Zea mays) general agronomic requirements for tropical varieties.",
-            source="FAO Ecocrop / Myanmar Agriculture Department",
-            source_url="https://ecocrop.fao.org",
-        )
-        session.add(maize)
-        await session.flush()
-
-        req_list = [
-            ("temperature", 18, 35, "°C", "critical"),
-            ("soil_moisture", 40, 80, "%", "important"),
-            ("ph", 5.5, 7.5, "pH", "critical"),
-            ("light", 60, 100, "%", "important"),
-            ("rainfall", 500, 1500, "mm", "advisory"),
-            ("humidity", 40, 85, "%", "advisory"),
-        ]
-        requirements = [
-            CropRequirement(
-                crop_profile_id=maize.id, factor=f, min_value=mn,
-                max_value=mx, unit=u, criticality=c,
-            )
-            for f, mn, mx, u, c in req_list
-        ]
-        for req in requirements:
-            session.add(req)
-
-        demo_field = Field(
-            name="Pyinmana Demo Plot",
-            latitude=19.75,
-            longitude=96.13,
-            region_code="MMR015",
-        )
-        session.add(demo_field)
-        await session.flush()
-
-        context = FieldContextSnapshot(
-            field_id=demo_field.id,
-            soil_moisture=55.0,
-            ph=6.2,
-            temperature=28.5,
-            humidity=70.0,
-            light=85.0,
-            rainfall=1100.0,
-        )
-        session.add(context)
-
-        device = SensorDevice(
-            field_id=demo_field.id,
-            name="Demo Wokwi Device",
-            transport_type="wokwi",
-            device_id="wokwi-demo-device",
-            is_simulated=True,
-        )
-        session.add(device)
-
         await session.commit()

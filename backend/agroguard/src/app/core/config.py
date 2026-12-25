@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     # from the PostgreSQL database used by the rest of the API.
     mongo_url: str = "mongodb://localhost:27017"
     mongo_database: str = "agroguard"
+    # Redis backs JWT refresh token rotation and access token revocation.
+    redis_url: str = "redis://127.0.0.1:6379/0"
     # Protects the agronomist photo-review routes (the queue and labelling). Unset means
     # those routes are off: reviewed labels become training data, so they need a gate.
     review_token: SecretStr | None = None
@@ -48,10 +50,6 @@ class Settings(BaseSettings):
     # (https://a.pages.dev,https://b.pages.dev) so a plain URL in a hosting
     # dashboard does not crash startup.
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
-
-    telegram_bot_token: SecretStr | None = None
-    telegram_chat_id: str | None = None
-    telegram_polling_enabled: bool = True
 
     llm_api_key: SecretStr | None = None
     # Groq's free tier, via its OpenAI-compatible API. Any other
@@ -75,10 +73,6 @@ class Settings(BaseSettings):
     openweather_api_key: SecretStr | None = None
     openweather_base_url: str = "https://api.openweathermap.org"
 
-    agriquill_api_url: str = "http://localhost:8010"
-    agriquill_bridge_token: SecretStr | None = None
-    agriquill_bridge_reporter: str = "agroguard-bridge"
-
     # External MCP servers (AGROGUARD_MCP_SERVERS is a JSON array of
     # MCPServerConfig). Empty means the MCP client is off.
     mcp_servers: list[MCPServerConfig] = []
@@ -88,11 +82,8 @@ class Settings(BaseSettings):
     mcp_chat_deny: list[str] = ["lorawan_actuate", "drone_spray_guard"]
 
     jwt_secret: SecretStr | None = None
-    jwt_ttl_minutes: int = 720
-    internal_service_key: SecretStr | None = None
-    free_farm_limit: int = 3
-    billing_mode: Literal["off", "mock"] = "off"
-    pro_period_days: int = 30
+    jwt_access_ttl_minutes: int = 30
+    jwt_refresh_ttl_days: int = 7
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -102,7 +93,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    @field_validator("jwt_secret", "internal_service_key", "gemini_api_key", mode="before")
+    @field_validator("jwt_secret", "gemini_api_key", mode="before")
     @classmethod
     def _blank_secret_is_unset(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value

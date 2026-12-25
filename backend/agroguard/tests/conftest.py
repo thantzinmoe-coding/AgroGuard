@@ -14,6 +14,7 @@ from pymongo.errors import ConnectionFailure
 from app.core import mongo
 from app.core.config import get_settings
 from app.core.database import engine
+from app.core.redis import close_redis_client
 from app.main import app
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -45,6 +46,13 @@ async def mongo_test_db(monkeypatch: pytest.MonkeyPatch):
     yield client[TEST_MONGO_DB]
     await client.drop_database(TEST_MONGO_DB)
     await client.close()
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _cleanup_redis_client() -> AsyncIterator[None]:
+    """Close cached async Redis connections before each test's event loop closes."""
+    yield
+    await close_redis_client()
 
 
 @pytest_asyncio.fixture

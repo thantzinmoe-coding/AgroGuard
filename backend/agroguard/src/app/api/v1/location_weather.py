@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 
+from app.core.exceptions import BadGatewayError
 from app.schemas.weather import LocationWeatherRequest, LocationWeatherResponse
 from app.services.climate import ClimateUnavailableError
 from app.services.weather import get_location_weather
@@ -17,5 +18,5 @@ async def location_weather(request: LocationWeatherRequest):
     try:
         data = await get_location_weather(request.latitude, request.longitude, request.language)
     except ClimateUnavailableError as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+        raise BadGatewayError(str(exc)) from exc
     return LocationWeatherResponse(**data)

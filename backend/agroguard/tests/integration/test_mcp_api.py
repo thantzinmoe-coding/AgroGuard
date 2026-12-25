@@ -7,10 +7,12 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api.v1.mcp import router as mcp_router
 from app.core.config import get_settings
+from app.core.exceptions import register_exception_handlers
 from app.services import mcp_client
 from tests.fake_mcp_server import command
 
 app = FastAPI()
+register_exception_handlers(app)
 app.include_router(mcp_router, prefix="/api/v1")
 
 

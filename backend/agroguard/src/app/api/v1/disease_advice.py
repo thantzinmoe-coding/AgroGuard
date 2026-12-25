@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Query, status
 
+from app.core.exceptions import NotFoundError
 from app.schemas.disease_advice import Decision, DiseaseAdvice
 from app.services import decision_engine, disease_advice
 
@@ -20,9 +21,7 @@ Language = Annotated[str, Query(pattern="^(en|my)$")]
 def get_disease_advice(class_name: ClassName, language: Language = "en") -> dict:
     found = disease_advice.advice_for(class_name, language)
     if found is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail=f"No management advice for {class_name}"
-        )
+        raise NotFoundError(f"No management advice for {class_name}")
     return found
 
 
@@ -35,5 +34,5 @@ def get_disease_advice(class_name: ClassName, language: Language = "en") -> dict
 def get_disease_decision(class_name: ClassName, language: Language = "en") -> dict:
     found = decision_engine.decide(class_name, language)
     if found is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Unknown class {class_name}")
+        raise NotFoundError(f"Unknown class {class_name}")
     return found

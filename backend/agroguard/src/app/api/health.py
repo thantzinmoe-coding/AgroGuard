@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.database import check_database_ready
 from app.core.mongo import check_mongo_ready
+from app.core.redis import check_redis_ready
 
 router = APIRouter(tags=["health"])
 
@@ -27,12 +28,13 @@ async def liveness() -> dict[str, str]:
 
 @router.get("/health/ready", summary="Dependency readiness probe")
 async def readiness() -> JSONResponse:
-    """Checks PostgreSQL and MongoDB reachability before routing traffic."""
-    (pg_ok, pg_status), (mongo_ok, mongo_status) = await asyncio.gather(
+    """Checks PostgreSQL, MongoDB, and Redis reachability before routing traffic."""
+    (pg_ok, pg_status), (mongo_ok, mongo_status), (redis_ok, redis_status) = await asyncio.gather(
         check_database_ready(),
         check_mongo_ready(),
+        check_redis_ready(),
     )
-    ready = pg_ok and mongo_ok
+    ready = pg_ok and mongo_ok and redis_ok
     return JSONResponse(
         status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
         content={
@@ -40,6 +42,7 @@ async def readiness() -> JSONResponse:
             "checks": {
                 "postgres": pg_status,
                 "mongo": mongo_status,
+                "redis": redis_status,
             },
         },
     )

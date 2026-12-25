@@ -1,7 +1,7 @@
 import re
-from typing import List, Dict, Any
+from typing import Any
 
-LANGUAGE_ALIASES: Dict[str, str] = {
+LANGUAGE_ALIASES: dict[str, str] = {
     "en": "en",
     "en-us": "en",
     "en-gb": "en",
@@ -12,7 +12,7 @@ LANGUAGE_ALIASES: Dict[str, str] = {
 }
 
 # 1. Exact Glossary for Crops, Statuses, Severity, and Common Diseases
-MYANMAR_AGRI_GLOSSARY: Dict[str, str] = {
+MYANMAR_AGRI_GLOSSARY: dict[str, str] = {
     # Status & Severity
     "Healthy": "ကျန်းမာသောအပင်",
     "Invalid Image": "မှားယွင်းသောပုံ (အပင်မဟုတ်ပါ)",
@@ -140,7 +140,7 @@ MYANMAR_AGRI_GLOSSARY: Dict[str, str] = {
 }
 
 # 2. Direct Sentence Dictionary for all static sentences in disease_data.py
-DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
+DISEASE_SENTENCE_DICTIONARY: dict[str, str] = {
     # --- 1. Non-Plant / Rejected Background Image ---
     "No clear plant leaf, stem, or fruit surface was detected in the frame.":
         "ပုံထဲတွင် ရှင်းလင်းသော အပင်၏ အရွက်၊ ပင်စည် သို့မဟုတ် အသီးမျက်နှာပြင်ကို မတွေ့ရှိရပါ။",
@@ -174,8 +174,10 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "စိုက်ခင်းဘေးပတ်လည်တွင် ပေါင်းမြက်ကင်းစင်အောင်ထားပြီး ရေနုတ်မြောင်းကောင်းမွန်အောင် ပြုလုပ်ပါ။",
 
     # --- 3. PATHOGEN_KNOWLEDGE_BASE: Anthracnose ---
-    "Dark brown to black sunken lesions on leaves, stems, or ripening fruit.":
-        "အရွက်၊ ပင်စည် သို့မဟုတ် မှည့်စပြုနေသော အသီးများပေါ်တွင် အညိုရင့်ရောင်မှ အမည်းရောင် ချိုင့်ဝင်နေသော အနာကွက်များ ဖြစ်ပေါ်ခြင်း။",
+    "Dark brown to black sunken lesions on leaves, stems, or ripening fruit.": (
+        "အရွက်၊ ပင်စည် သို့မဟုတ် မှည့်စပြုနေသော အသီးများပေါ်တွင် "
+        "အညိုရင့်ရောင်မှ အမည်းရောင် ချိုင့်ဝင်နေသော အနာကွက်များ ဖြစ်ပေါ်ခြင်း။"
+    ),
     "Concentric rings or salmon-pink spore masses in humid conditions.":
         "စိုထိုင်းဆများသော အခြေအနေတွင် စက်ဝိုင်းပုံအကွင်းများ သို့မဟုတ် ပန်းရောင်မှိုစပိုးစုများ တွေ့ရခြင်း။",
     "Premature leaf drop and progressive twig dieback.":
@@ -188,8 +190,10 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "အပင်အုပ်ဆိုင်းမှု ထူထပ်ပြီး လေဝင်လေထွက် အားနည်းခြင်း။",
     "Prune and destroy heavily infected leaves, twigs, and mummified fruits.":
         "ရောဂါပြင်းထန်စွာ ကျရောက်နေသော အရွက်များ၊ ကိုင်းများနှင့် ခြောက်ကပ်နေသော အသီးများကို ဖြတ်တောက်ဖျက်ဆီးပါ။",
-    "Apply copper-based fungicides (Copper oxychloride) or Mancozeb/Azoxystrobin as directed.":
-        "ကြေးနီဓာတ်ပါသော မှိုသတ်ဆေး (Copper oxychloride) သို့မဟုတ် Mancozeb / Azoxystrobin ဆေးကို ညွှန်ကြားချက်အတိုင်း ပက်ဖျန်းပါ။",
+    "Apply copper-based fungicides (Copper oxychloride) or Mancozeb/Azoxystrobin as directed.": (
+        "ကြေးနီဓာတ်ပါသော မှိုသတ်ဆေး (Copper oxychloride) သို့မဟုတ် "
+        "Mancozeb / Azoxystrobin ဆေးကို ညွှန်ကြားချက်အတိုင်း ပက်ဖျန်းပါ။"
+    ),
     "Sanitize pruning shears with 70% alcohol between cuts.":
         "ကိုင်းဖြတ်ကတ်ကြေးကို တစ်ပင်နှင့်တစ်ပင် ပြောင်းလဲမဖြတ်မီ အရက်ပြန် ၇၀% ဖြင့် ပိုးသန့်စင်ပါ။",
     "Maintain proper tree/plant spacing to improve sunlight and airflow.":
@@ -206,16 +210,23 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "သေဆုံးနေသော အရွက်တစ်ရှူးပတ်လည်တွင် အဝါရောင်အကွင်း (Chlorosis) ဖြစ်ပေါ်နေခြင်း။",
     "Rapid drying and scorching of foliage from the tips or margins inward.":
         "အရွက်ဖျား သို့မဟုတ် အရွက်နားများမှ အတွင်းဘက်သို့ လျင်မြန်စွာ ခြောက်သွေ့လောင်ကျွမ်းသွားခြင်း။",
-    "Fungal (Alternaria, Phytophthora, Exserohilum) or bacterial (Xanthomonas) pathogens.":
-        "မှိုရောဂါပိုး (Alternaria, Phytophthora, Exserohilum) သို့မဟုတ် ဘက်တီးရီးယားပိုး (Xanthomonas) ကြောင့် ဖြစ်ပွားခြင်း။",
+    "Fungal (Alternaria, Phytophthora, Exserohilum) or bacterial (Xanthomonas) pathogens.": (
+        "မှိုရောဂါပိုး (Alternaria, Phytophthora, Exserohilum) "
+        "သို့မဟုတ် ဘက်တီးရီးယားပိုး (Xanthomonas) ကြောင့် ဖြစ်ပွားခြင်း။"
+    ),
     "Wind-driven rain and warm, humid tropical field conditions.":
         "လေနှင့်အတူပါလာသော မိုးရေနှင့် ပူနွေးစိုစွတ်သော အပူပိုင်းဒေသ စိုက်ခင်းအခြေအနေများ။",
     "Excessive nitrogen fertilization weakening cell walls.":
         "နိုက်ထရိုဂျင်မြေဩဇာ (ပုလဲ) လွန်ကဲစွာ သုံးစွဲမှုကြောင့် အပင်ဆဲလ်နံရံများ အားနည်းသွားခြင်း။",
     "Remove infected lower leaves immediately to slow upward spore spread.":
         "ရောဂါပိုး အပေါ်ပိုင်းအရွက်များသို့ မကူးစက်စေရန် ရောဂါကျနေသော အောက်ခြေအရွက်များကို ချက်ချင်းဖယ်ရှားပါ။",
-    "For fungal blight, apply Chlorothalonil, Mancozeb, or Metalaxyl; for bacterial blight, use Copper hydroxide.":
-        "မှိုလောင်မည်းရောဂါအတွက် Chlorothalonil, Mancozeb သို့မဟုတ် Metalaxyl သုံးပြီး ဘက်တီးရီးယားရွက်ခြောက်ရောဂါအတွက် Copper hydroxide ကို သုံးပါ။",
+    (
+        "For fungal blight, apply Chlorothalonil, Mancozeb, or Metalaxyl; "
+        "for bacterial blight, use Copper hydroxide."
+    ): (
+        "မှိုလောင်မည်းရောဂါအတွက် Chlorothalonil, Mancozeb သို့မဟုတ် Metalaxyl "
+        "သုံးပြီး ဘက်တီးရီးယားရွက်ခြောက်ရောဂါအတွက် Copper hydroxide ကို သုံးပါ။"
+    ),
     "Drain standing water from field furrows.":
         "စိုက်ခင်းမြောင်းများအတွင်း ဝပ်နေသောရေများကို ဖောက်ထုတ်ပါ။",
     "Plant certified disease-free seeds or resistant regional varieties.":
@@ -226,8 +237,10 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "သီးလှည့်စိုက်ပျိုးနည်းကို ကျင့်သုံးပြီး ရိတ်သိမ်းပြီးနောက် ရောဂါကျန်အပင်အကြွင်းအကျန်များကို ထယ်ထိုးမြေမြှုပ်ပစ်ပါ။",
 
     # --- 5. PATHOGEN_KNOWLEDGE_BASE: Rust ---
-    "Small yellow, orange, or reddish-brown powdery pustules on the underside of leaves.":
-        "အရွက်အောက်မျက်နှာပြင်တွင် သေးငယ်သော အဝါရောင်၊ လိမ္မော်ရောင် သို့မဟုတ် အနီရောင်သမ်းသော အညိုရောင် အမှုန့်ဖုလေးများ ဖြစ်ပေါ်ခြင်း။",
+    "Small yellow, orange, or reddish-brown powdery pustules on the underside of leaves.": (
+        "အရွက်အောက်မျက်နှာပြင်တွင် သေးငယ်သော အဝါရောင်၊ လိမ္မော်ရောင် သို့မဟုတ် "
+        "အနီရောင်သမ်းသော အညိုရောင် အမှုန့်ဖုလေးများ ဖြစ်ပေါ်ခြင်း။"
+    ),
     "Corresponding pale chlorotic spots on the upper leaf surface.":
         "အရွက်အပေါ်မျက်နှာပြင်တွင် အောက်ဘက်ရှိ အဖုများနှင့် တစ်တန်းတည်း အဝါဖျော့ရောင် အစက်အပြောက်များ ပေါ်နေခြင်း။",
     "Premature defoliation reducing crop yield and vigor.":
@@ -236,8 +249,13 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "သံချေးမှိုရောဂါပိုးများ (Puccinia, Hemileia vastatrix, Phakopsora) ကြောင့် ဖြစ်ပွားခြင်း။",
     "Windborne urediniospores thriving in moderate temperatures with morning dew.":
         "နံနက်ခင်း နှင်းရည်နှင့် အသင့်အတင့် အပူချိန်တွင် လေမှတစ်ဆင့် ပျံ့နှံ့လာသော မှိုစပိုးများ ပေါက်ပွားခြင်း။",
-    "Apply systemic triazole fungicides (Hexaconazole, Propiconazole) or strobilurins at early pustule appearance.":
-        "သံချေးဖုများ စတင်တွေ့ရှိချိန်တွင် ပင်လုံးပြန့် Triazole မှိုသတ်ဆေး (Hexaconazole, Propiconazole) သို့မဟုတ် Strobilurin ဆေးများ ပက်ဖျန်းပါ။",
+    (
+        "Apply systemic triazole fungicides (Hexaconazole, Propiconazole) "
+        "or strobilurins at early pustule appearance."
+    ): (
+        "သံချေးဖုများ စတင်တွေ့ရှိချိန်တွင် ပင်လုံးပြန့် Triazole မှိုသတ်ဆေး "
+        "(Hexaconazole, Propiconazole) သို့မဟုတ် Strobilurin ဆေးများ ပက်ဖျန်းပါ။"
+    ),
     "Use Bordeaux mixture or copper sprays as a protective barrier.":
         "ကြိုတင်ကာကွယ်ရန်အတွက် ဘော်ဒိုဆေးရည် (Bordeaux mixture) သို့မဟုတ် ကြေးနီဓာတ်ပါသော မှိုသတ်ဆေး ပက်ဖျန်းပါ။",
     "Cultivate rust-resistant hybrids or cultivars.":
@@ -254,30 +272,50 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "အရွက်များ အပေါ်/အောက်သို့ လိပ်တွန့်နေခြင်း၊ တွန့်ရှုံ့ခြင်းနှင့် အညွန့်များ ပုကွညှပ်နေခြင်း။",
     "Distorted or ringspotted fruit development.":
         "အသီးများ ပုံသဏ္ဌာန်ပျက်ယွင်းခြင်း သို့မဟုတ် အသီးပေါ်တွင် အကွင်းပုံအပြောက်များ ဖြစ်ပေါ်ခြင်း။",
-    "Plant viruses (Begomovirus, Potyvirus, Tungro, Mosaic) transmitted by insect vectors.":
-        "ရောဂါသယ်ဆောင်သော ပိုးမွှားများမှတစ်ဆင့် ကူးစက်သည့် အပင်ဗိုင်းရပ်စ်ပိုးများ (Begomovirus, Potyvirus, Tungro, Mosaic)။",
+    "Plant viruses (Begomovirus, Potyvirus, Tungro, Mosaic) transmitted by insect vectors.": (
+        "ရောဂါသယ်ဆောင်သော ပိုးမွှားများမှတစ်ဆင့် ကူးစက်သည့် အပင်ဗိုင်းရပ်စ်ပိုးများ "
+        "(Begomovirus, Potyvirus, Tungro, Mosaic)။"
+    ),
     "High populations of whiteflies, aphids, leafhoppers, or mealybugs.":
         "ယင်ဖြူ၊ ပျပိုး၊ ဖြုတ်ပိုး သို့မဟုတ် ဂျပိုးဖြူများ အလွန်အမင်း ပေါက်ပွားကျရောက်နေခြင်း။",
     "Propagation from infected cuttings, tubers, or suckers.":
         "ရောဂါရှိသော ကိုင်းဖြတ်များ၊ မျိုးဥများ သို့မဟုတ် သားတက်များမှတစ်ဆင့် မျိုးပွားမိခြင်း။",
-    "Rogue (uproot and destroy) severely virus-infected plants immediately to protect neighboring crops.":
+    (
+        "Rogue (uproot and destroy) severely virus-infected plants immediately "
+        "to protect neighboring crops."
+    ):
         "ဘေးပတ်ဝန်းကျင်အပင်များသို့ မကူးစက်စေရန် ဗိုင်းရပ်စ်ပြင်းထန်စွာ ကျနေသောအပင်များကို အမြစ်ပါနှုတ်၍ ချက်ချင်းဖျက်ဆီးပါ။",
-    "Control insect vectors using Neem oil, sticky yellow traps, or targeted systemic insecticides (Imidacloprid).":
-        "ရောဂါသယ်ဆောင်သော ပိုးမွှားများကို တမာဆီ၊ အဝါရောင်ကော်ပြားထောင်ချောက် သို့မဟုတ် ပင်လုံးပြန့်ပိုးသတ်ဆေး (Imidacloprid) သုံး၍ နှိမ်နင်းပါ။",
+    (
+        "Control insect vectors using Neem oil, sticky yellow traps, "
+        "or targeted systemic insecticides (Imidacloprid)."
+    ): (
+        "ရောဂါသယ်ဆောင်သော ပိုးမွှားများကို တမာဆီ၊ အဝါရောင်ကော်ပြားထောင်ချောက် "
+        "သို့မဟုတ် ပင်လုံးပြန့်ပိုးသတ်ဆေး (Imidacloprid) သုံး၍ နှိမ်နင်းပါ။"
+    ),
     "Note: Chemical fungicides cannot cure viral infections once inside the plant.":
         "မှတ်ချက် - ဗိုင်းရပ်စ်ရောဂါသည် အပင်အတွင်းသို့ ဝင်ရောက်ပြီးပါက ဓာတုမှိုသတ်ဆေးများဖြင့် ကုသ၍မရနိုင်ပါ။",
-    "Use strictly virus-free tissue culture plantlets, clean cassava stakes, or certified seeds.":
-        "ဗိုင်းရပ်စ်ကင်းစင်သော တစ်ရှူးမျိုးပွားပျိုးပင်များ၊ ရောဂါကင်းသော ပီလောပီနံကိုင်းများ သို့မဟုတ် အသိအမှတ်ပြု မျိုးစေ့များကိုသာ သုံးပါ။",
+    "Use strictly virus-free tissue culture plantlets, clean cassava stakes, or certified seeds.": (
+        "ဗိုင်းရပ်စ်ကင်းစင်သော တစ်ရှူးမျိုးပွားပျိုးပင်များ၊ ရောဂါကင်းသော "
+        "ပီလောပီနံကိုင်းများ သို့မဟုတ် အသိအမှတ်ပြု မျိုးစေ့များကိုသာ သုံးပါ။"
+    ),
     "Control weeds around field borders that act as alternative hosts for whiteflies and aphids.":
         "ယင်ဖြူနှင့် ပျပိုးများ ခိုအောင်းရာ လက်ခံပင်ဖြစ်သော စိုက်ခင်းဘေးပတ်လည်ရှိ ပေါင်းမြက်များကို ရှင်းလင်းပါ။",
     "Install insect-proof netting in vegetable nurseries.":
         "ဟင်းသီးဟင်းရွက် ပျိုးခင်းများတွင် ပိုးလုံပိုက်ကွန် (Insect-proof net) တပ်ဆင်အသုံးပြုပါ။",
 
     # --- 7. PATHOGEN_KNOWLEDGE_BASE: Mildew ---
-    "White, talcum-like powdery fungal growth on leaves, shoots, or flower panicles (Powdery Mildew).":
+    (
+        "White, talcum-like powdery fungal growth on leaves, shoots, "
+        "or flower panicles (Powdery Mildew)."
+    ):
         "အရွက်၊ အညွန့် သို့မဟုတ် ပန်းခိုင်များပေါ်တွင် ပေါင်ဒါမှုန့်ဖြူးထားသကဲ့သို့ အဖြူရောင်မှိုများ ဖုံးလွှမ်းနေခြင်း (ဖားဥမှိုရောဂါ)။",
-    "Yellow angular leaf spots bounded by leaf veins with grayish fuzz underneath (Downy Mildew).":
-        "အရွက်ကြောများအကြား ထောင့်ချိုးပုံ အဝါရောင်အကွက်များဖြစ်ပြီး အရွက်အောက်ဘက်တွင် မီးခိုးရောင်မှိုမျှင်များ ရှိနေခြင်း (ဒေါင်းနီးမှိုရောဂါ)။",
+    (
+        "Yellow angular leaf spots bounded by leaf veins with grayish fuzz "
+        "underneath (Downy Mildew)."
+    ): (
+        "အရွက်ကြောများအကြား ထောင့်ချိုးပုံ အဝါရောင်အကွက်များဖြစ်ပြီး "
+        "အရွက်အောက်ဘက်တွင် မီးခိုးရောင်မှိုမျှင်များ ရှိနေခြင်း (ဒေါင်းနီးမှိုရောဂါ)။"
+    ),
     "Blossom drop and deformed young fruit.":
         "ပန်းပွင့်များ ကြွေကျခြင်းနှင့် အသီးကင်းများ ပုံသဏ္ဌာန်ပျက်ယွင်းခြင်း။",
     "Oidium spp. (Powdery Mildew) favored by dry days and cool, humid nights.":
@@ -294,19 +332,31 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "ပျိုးပင်များကို ထူထပ်စွာ မစိုက်ဘဲ အရွက်များကို ရေမစိုစေဘဲ အပင်ခြေမြေကြီးကိုသာ ရေလောင်းပေးပါ။",
 
     # --- 8. PATHOGEN_KNOWLEDGE_BASE: Rot ---
-    "Soft, water-soaked, dark brown or black decaying lesions on roots, stems, buds, or fruits.":
-        "အမြစ်၊ ပင်စည်၊ အဖူး သို့မဟုတ် အသီးများပေါ်တွင် ပျော့အိရေစိုပြီး အညိုရင့် သို့မဟုတ် အမည်းရောင် ပုပ်သွားသော အနာကွက်များ ဖြစ်ပေါ်ခြင်း။",
+    "Soft, water-soaked, dark brown or black decaying lesions on roots, stems, buds, or fruits.": (
+        "အမြစ်၊ ပင်စည်၊ အဖူး သို့မဟုတ် အသီးများပေါ်တွင် ပျော့အိရေစိုပြီး "
+        "အညိုရင့် သို့မဟုတ် အမည်းရောင် ပုပ်သွားသော အနာကွက်များ ဖြစ်ပေါ်ခြင်း။"
+    ),
     "Foul odor or gummy/reddish ooze bleeding from trunk bark or split stalks.":
         "အနံ့ဆိုးထွက်ခြင်း သို့မဟုတ် ပင်စည်အခေါက်နှင့် ကွဲအက်နေသော ရိုးတံများမှ အစေး/အနီရောင်အရည်များ စိမ့်ထွက်ခြင်း။",
     "Wilting and yellowing of the upper crown/canopy.":
         "အပင်အပေါ်ပိုင်း အရွက်အုပ်များ ဝါပြီး ညှိုးကျလာခြင်း။",
-    "Soilborne oomycetes (Phytophthora palmivora), Ganoderma, or Colletotrichum.":
-        "မြေဆောင်မှိုရောဂါပိုးများ (Phytophthora palmivora, Ganoderma သို့မဟုတ် Colletotrichum) ကြောင့် ဖြစ်ပွားခြင်း။",
+    "Soilborne oomycetes (Phytophthora palmivora), Ganoderma, or Colletotrichum.": (
+        "မြေဆောင်မှိုရောဂါပိုးများ "
+        "(Phytophthora palmivora, Ganoderma သို့မဟုတ် Colletotrichum) ကြောင့် ဖြစ်ပွားခြင်း။"
+    ),
     "Waterlogged, poorly drained clay soils and root/trunk wounding.":
         "ရေဝပ်ပြီး ရေနုတ်အားနည်းသော မြေစေးများနှင့် အမြစ်/ပင်စည် ထိခိုက်ဒဏ်ရာရရှိခြင်း။",
-    "Excise rotted bark/tissue and paint trunk wounds with Copper oxychloride or Phosphorous acid paste.":
-        "ပုပ်နေသော အခေါက်/တစ်ရှူးများကို ခြစ်ထုတ်ဖယ်ရှားပြီး ဒဏ်ရာကို Copper oxychloride သို့မဟုတ် Phosphorous acid ဆေးအနှစ် သုတ်လိမ်းပါ။",
-    "Apply soil drenching with Trichoderma harzianum bio-fungicide or Metalaxyl around the root zone.":
+    (
+        "Excise rotted bark/tissue and paint trunk wounds with Copper oxychloride "
+        "or Phosphorous acid paste."
+    ): (
+        "ပုပ်နေသော အခေါက်/တစ်ရှူးများကို ခြစ်ထုတ်ဖယ်ရှားပြီး ဒဏ်ရာကို "
+        "Copper oxychloride သို့မဟုတ် Phosphorous acid ဆေးအနှစ် သုတ်လိမ်းပါ။"
+    ),
+    (
+        "Apply soil drenching with Trichoderma harzianum bio-fungicide "
+        "or Metalaxyl around the root zone."
+    ):
         "အမြစ်ပတ်လည် မြေကြီးကို Trichoderma ဇီဝမှိုသတ်ဆေး သို့မဟုတ် Metalaxyl ဆေးရည် ရွှဲရွှဲလောင်းချပေးပါ။",
     "Harvest and remove infected pods/fruits from the orchard floor immediately.":
         "ရောဂါကျနေသော အသီးများနှင့် မြေပြင်ပေါ်ကြွေကျနေသော အသီးပုပ်များကို ချက်ချင်းကောက်ယူ ဖယ်ရှားပါ။",
@@ -322,7 +372,10 @@ DISEASE_SENTENCE_DICTIONARY: Dict[str, str] = {
         "ရောဂါဒဏ်ခံရသော အရွက်များ သို့မဟုတ် အသီးအခွံတစ်လျှောက် ရောဂါလက္ခဏာများ ပျံ့နှံ့လာခြင်း။",
     "Warm, humid Southeast Asian field conditions favoring spore germination or pest activity.":
         "ပူနွေးစိုစွတ်သော အရှေ့တောင်အာရှ စိုက်ခင်းရာသီဥတုကြောင့် မှိုစပိုးပေါက်ပွားမှု သို့မဟုတ် ပိုးမွှားကျရောက်မှု အားကောင်းခြင်း။",
-    "Apply an appropriate broad-spectrum fungicide or targeted agricultural spray recommended by local extension officers.":
+    (
+        "Apply an appropriate broad-spectrum fungicide or targeted agricultural "
+        "spray recommended by local extension officers."
+    ):
         "ဒေသခံ စိုက်ပျိုးရေးပညာရှင်များ ညွှန်ကြားသော သင့်လျော်သည့် မှိုသတ်ဆေး သို့မဟုတ် စိုက်ပျိုးရေးဆေးဝါးကို ပက်ဖျန်းပါ။",
     "Avoid applying high-nitrogen fertilizers until the infection is controlled.":
         "ရောဂါကို ထိန်းချုပ်နိုင်ခြင်း မရှိသေးသရွေ့ နိုက်ထရိုဂျင်မြေဩဇာ (ပုလဲ) အလွန်အကျွံ ကျွေးခြင်းကို ရှောင်ကြဉ်ပါ။",
@@ -387,7 +440,10 @@ def translate_text(text: str, target_lang: str) -> str:
     if m1:
         disease_my = translate_disease_or_crop_term(m1.group(1))
         plant_my = translate_disease_or_crop_term(m1.group(2))
-        return f"{plant_my} ပေါ်တွင် {disease_my} ၏ လက္ခဏာရပ်ဖြစ်သော အနာကွက်များနှင့် အရောင်ပြောင်းလဲမှုများ တွေ့ရခြင်း။"
+        return (
+            f"{plant_my} ပေါ်တွင် {disease_my} ၏ လက္ခဏာရပ်ဖြစ်သော "
+            "အနာကွက်များနှင့် အရောင်ပြောင်းလဲမှုများ တွေ့ရခြင်း။"
+        )
 
     m2 = _RE_CAUSE_FALLBACK.match(clean_text)
     if m2:
@@ -407,7 +463,7 @@ def translate_text(text: str, target_lang: str) -> str:
     return text
 
 
-def translate_list(items: List[str], target_lang: str) -> List[str]:
+def translate_list(items: list[str], target_lang: str) -> list[str]:
     """Translates a list of strings instantaneously via dictionary lookup."""
     if not items or target_lang != "my":
         return items
@@ -417,8 +473,8 @@ def translate_list(items: List[str], target_lang: str) -> List[str]:
 class TranslationService:
     @staticmethod
     def translate_prediction_details(
-        details: Dict[str, Any], raw_language: str
-    ) -> Dict[str, Any]:
+        details: dict[str, Any], raw_language: str
+    ) -> dict[str, Any]:
         target_lang = normalize_lang_code(raw_language)
 
         if target_lang == "en" or not details:
@@ -434,8 +490,12 @@ class TranslationService:
         # Translate single-string fields
         translated["plantName"] = translate_text(translated.get("plantName", ""), target_lang)
         translated["healthStatus"] = translate_text(translated.get("healthStatus", ""), target_lang)
-        translated["detectedDisease"] = translate_text(translated.get("detectedDisease", ""), target_lang)
-        translated["diseaseSeverity"] = translate_text(translated.get("diseaseSeverity", ""), target_lang)
+        translated["detectedDisease"] = translate_text(
+            translated.get("detectedDisease", ""), target_lang
+        )
+        translated["diseaseSeverity"] = translate_text(
+            translated.get("diseaseSeverity", ""), target_lang
+        )
         translated["estimatedAffectedArea"] = translate_text(
             translated.get("estimatedAffectedArea", ""), target_lang
         )

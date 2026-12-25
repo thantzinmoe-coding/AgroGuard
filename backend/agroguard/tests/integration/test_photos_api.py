@@ -14,10 +14,10 @@ from pydantic import SecretStr
 from pymongo import AsyncMongoClient
 from pymongo.errors import ConnectionFailure
 
-from app.services.health_update_service import review_priority
-from app.core.config import Settings, get_settings
 from app.core import mongo
+from app.core.config import Settings, get_settings
 from app.main import app
+from app.services.health_update_service import review_priority
 
 TEST_DB = "agroguard_test"
 TOKEN = {"X-AgroGuard-Review-Token": "review-secret"}

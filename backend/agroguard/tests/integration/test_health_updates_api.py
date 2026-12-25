@@ -12,8 +12,8 @@ from PIL import Image, ImageDraw
 from pymongo import AsyncMongoClient
 from pymongo.errors import ConnectionFailure
 
-from app.core.config import get_settings
 from app.core import mongo
+from app.core.config import get_settings
 from app.main import app
 
 TEST_DB = "agroguard_test"

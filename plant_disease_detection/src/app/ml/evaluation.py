@@ -1,7 +1,8 @@
 import json
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -18,7 +19,9 @@ def _ratio(num: int, den: int) -> float | None:
     return round(num / den, 4) if den else None
 
 
-def eval_report(labels: Sequence[int], preds: Sequence[int], class_names: Sequence[str]) -> dict[str, Any]:
+def eval_report(
+    labels: Sequence[int], preds: Sequence[int], class_names: Sequence[str]
+) -> dict[str, Any]:
     matrix = confusion(labels, preds, len(class_names))
     hits = np.diag(matrix)
     support = matrix.sum(axis=1)

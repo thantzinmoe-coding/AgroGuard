@@ -8,6 +8,7 @@ Create Date: 2026-07-22
 
 import geoalchemy2  # noqa: F401
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0001"

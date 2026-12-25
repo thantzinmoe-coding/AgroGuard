@@ -1,16 +1,18 @@
 from fastapi import APIRouter, status
 
-from app.api.dependencies import CurrentUserDep, UserServiceDep
+from app.api.dependencies import CurrentTokenDep, CurrentUserDep, UserServiceDep
 from app.schemas.auth import (
     AuthTokenResponse,
     ChangePasswordRequest,
+    ChangePasswordResponse,
     LoginRequest,
+    LogoutRequest,
     MessageResponse,
+    RefreshTokenRequest,
     SignupRequest,
     UserProfileResponse,
     UserProfileUpdateRequest,
 )
-from app.schemas.billing import DemoLoginRequest, TokenResponse
 
 router = APIRouter(tags=["auth"])
 
@@ -25,9 +27,26 @@ async def login(payload: LoginRequest, service: UserServiceDep) -> AuthTokenResp
     return await service.login(payload)
 
 
-@router.post("/auth/demo-login", response_model=TokenResponse)
-async def demo_login(payload: DemoLoginRequest, service: UserServiceDep) -> TokenResponse:
-    return await service.demo_login(payload)
+@router.post("/auth/refresh", response_model=AuthTokenResponse)
+async def refresh(payload: RefreshTokenRequest, service: UserServiceDep) -> AuthTokenResponse:
+    return await service.refresh_session(payload)
+
+
+@router.post("/auth/logout", response_model=MessageResponse)
+async def logout(
+    token: CurrentTokenDep,
+    service: UserServiceDep,
+    payload: LogoutRequest | None = None,
+) -> MessageResponse:
+    return await service.logout(token, payload)
+
+
+@router.post("/auth/logout-all", response_model=MessageResponse)
+async def logout_all(
+    token: CurrentTokenDep,
+    service: UserServiceDep,
+) -> MessageResponse:
+    return await service.logout_all(token)
 
 
 @router.get("/me", response_model=UserProfileResponse)
@@ -44,10 +63,11 @@ async def update_me(
     return await service.update_profile(user, payload)
 
 
-@router.post("/me/change-password", response_model=MessageResponse)
+@router.post("/me/change-password", response_model=ChangePasswordResponse)
 async def change_password(
     payload: ChangePasswordRequest,
     user: CurrentUserDep,
+    token: CurrentTokenDep,
     service: UserServiceDep,
-) -> MessageResponse:
-    return await service.change_password(user, payload)
+) -> ChangePasswordResponse:
+    return await service.change_password(user, payload, current_token=token)

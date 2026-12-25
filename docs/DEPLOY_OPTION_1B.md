@@ -80,7 +80,7 @@ Railway automatically reads [`railway.toml`](../railway.toml) (`builder = "DOCKE
 | `AGROGUARD_ENVIRONMENT` | `production` |
 | `AGROGUARD_CORS_ORIGINS` | Your frontend URL, e.g. `https://agroguard-v1.netlify.app` *(plain URL, comma-separated URLs, or JSON array are all accepted)* |
 | `AGROGUARD_LLM_LOCAL_ENABLED` | `false` |
-| `AGROGUARD_TELEGRAM_POLLING_ENABLED` | `false` |
+| `AGROGUARD_REDIS_URL` | Your managed Redis URL (e.g. Railway Redis / Upstash) |
 | `AGROGUARD_RUN_MIGRATIONS` | `true` |
 
 **Optional Variables (AI Chat, Weather, Review Queue):**

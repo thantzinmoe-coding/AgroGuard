@@ -4,10 +4,10 @@ Standalone FastAPI microservice (`port 8001`) serving AgroGuard's **5-Group Modu
 
 ## Supported runtimes & weights
 
-[`app/ml/model.py`](app/ml/model.py) loads the first available weight file per group in this order:
+[`src/app/ml/model.py`](src/app/ml/model.py) loads the first available weight file per group in this order:
 1. **Ultralytics YOLO** (`best.pt` / `<Group_ID>.pt`)
 2. **PyTorch MobileNetV3-Large** (`trained_models/<Group_ID>/best_model.pth`) — used locally
-3. **ONNX Runtime** (`trained_models/<Group_ID>/model.onnx`) — used in production Docker builds ([`Dockerfile`](../Dockerfile) excludes `.pth` weights via `.dockerignore` to keep image size and memory low)
+3. **ONNX Runtime** (`trained_models/<Group_ID>/model.onnx`) — used in production Docker builds ([`docker/Dockerfile`](../docker/Dockerfile) excludes `.pth` weights via [`.dockerignore`](../.dockerignore) to keep image size and memory low)
 
 ## Supported plant groups & crops
 
@@ -25,7 +25,8 @@ Standalone FastAPI microservice (`port 8001`) serving AgroGuard's **5-Group Modu
 
 | Method & Path | Purpose |
 | --- | --- |
-| `GET /health`, `GET /api/v1/health` | Service liveness probe |
+| `GET /health`, `GET /health/live`, `GET /api/v1/health` | Service liveness probes |
+| `GET /health/ready` | Model weights readiness probe (`trained_models/`) |
 | `GET /api/v1/ml/groups`, `GET /ml/groups` | List groups, availability, and crop leaf/fruit flags |
 | `POST /api/v1/ml/predict`, `POST /ml/predict` | Classify an uploaded image (`file`, `group_id`, optional `crop_name`, `language`/`Accept-Language`) |
 
@@ -39,7 +40,7 @@ CORS origins are read from `CORS_ORIGINS` or `AGROGUARD_CORS_ORIGINS` (JSON arra
 npm run start
 ```
 
-`gateway/start-all.mjs` launches this service on `:8001`, automatically falling back to `backend/agroguard/.venv` if `plant_disease_detection/.venv` is empty or missing packages.
+`scripts/start.mjs` launches this service on `:8001`, automatically falling back to `backend/agroguard/.venv` if `plant_disease_detection/.venv` is empty or missing packages.
 
 ### Option 2: Run standalone
 
@@ -47,8 +48,8 @@ npm run start
 cd plant_disease_detection
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+pip install -e ".[dev]"
+uvicorn app.main:app --app-dir src --host 0.0.0.0 --port 8001 --reload --reload-dir src
 ```
 
 - API docs: `http://localhost:8001/docs`
@@ -58,5 +59,5 @@ uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
 
 ```powershell
 cd plant_disease_detection
-python -m pytest tests/test_evaluation.py
+python -m pytest
 ```
