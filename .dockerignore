@@ -12,7 +12,9 @@ apps/
 gateway/
 scripts/
 docs/
+compose.yaml
 docker-compose.yml
+Makefile
 package.json
 package-lock.json
 README.md
@@ -25,7 +27,7 @@ plant_disease_detection/weights/
 plant_disease_detection/tests/
 plant_disease_detection/*.pt
 plant_disease_detection/trained_models/**/best_model.pth
-backend/agroguard/app/ml/artifacts/disease_model.pth
+backend/agroguard/src/app/ml/artifacts/disease_model.pth
 **/*.png
 **/*.log
 **/*.pptx

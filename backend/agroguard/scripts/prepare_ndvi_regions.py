@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-OUT = Path(__file__).resolve().parents[1] / "app" / "data"
+OUT = Path(__file__).resolve().parents[1] / "src" / "app" / "data"
 TOLERANCE_DEG = 0.004  # about 400 m: invisible at district zoom
 
 

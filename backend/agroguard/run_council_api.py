@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-from app.api.v1.endpoints.council import router as council_router
+from app.api.v1.council import router as council_router
 
 app = FastAPI(title="AgroGuard Council API", version="1.0.0")
 

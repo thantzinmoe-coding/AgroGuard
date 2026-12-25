@@ -39,7 +39,9 @@ def _terminate_children(children: list[tuple[str, subprocess.Popen[bytes]]]) -> 
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     backend_dir = repo_root / "backend" / "agroguard"
+    backend_src_dir = backend_dir / "src"
     disease_dir = repo_root / "plant_disease_detection"
+    disease_src_dir = disease_dir / "src"
     deploy_dir = repo_root / "deploy"
 
     public_port = os.getenv("PORT", "8080")
@@ -51,7 +53,7 @@ def main() -> int:
         migration = subprocess.run(
             [sys.executable, "-m", "alembic", "upgrade", "head"],
             cwd=backend_dir,
-            env=_with_pythonpath(backend_dir),
+            env=_with_pythonpath(backend_src_dir),
             check=False,
         )
         if migration.returncode != 0:
@@ -82,7 +84,7 @@ def main() -> int:
                 "--forwarded-allow-ips=*",
             ],
             backend_dir,
-            _with_pythonpath(backend_dir),
+            _with_pythonpath(backend_src_dir),
         ),
         (
             "disease-api",
@@ -97,7 +99,7 @@ def main() -> int:
                 disease_port,
             ],
             disease_dir,
-            _with_pythonpath(disease_dir),
+            _with_pythonpath(disease_src_dir),
         ),
         (
             "combined-proxy",

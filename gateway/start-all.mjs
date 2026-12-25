@@ -127,6 +127,12 @@ console.log(
         '        Start local databases from the workspace root: docker compose up -d',
 )
 
+function withPythonPath(entry) {
+  const existing = process.env.PYTHONPATH || ''
+  const sep = win ? ';' : ':'
+  return { PYTHONPATH: existing ? `${entry}${sep}${existing}` : entry }
+}
+
 const processes = [
   {
     name: 'agroguard-web',
@@ -138,8 +144,20 @@ const processes = [
   {
     name: 'agroguard-api',
     command: agroguardPython,
-    args: ['-m', 'uvicorn', 'app.main:app', '--reload', '--host', '127.0.0.1', '--port', '8000'],
+    args: [
+      '-m',
+      'uvicorn',
+      'app.main:app',
+      '--reload',
+      '--reload-dir',
+      'src',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      '8000',
+    ],
     cwd: apps.agroguard.backendDir,
+    env: withPythonPath(resolve(apps.agroguard.backendDir, 'src')),
   },
   { name: 'gateway', command: process.execPath, args: [join(here, 'server.mjs')], cwd: here },
 ]
@@ -149,6 +167,7 @@ if (startDisease) {
     command: diseasePython,
     args: ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', diseasePort],
     cwd: diseaseDir,
+    env: withPythonPath(resolve(diseaseDir, 'src')),
     optional: true,
   })
 }

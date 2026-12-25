@@ -1,0 +1,106 @@
+# Local development stack for AgroGuard (PostgreSQL/PostGIS + MongoDB + FastAPI services).
+#
+# Databases only (for local venv development with `npm run start`):
+#   docker compose up -d postgres mongo
+#
+# Full containerized backend stack:
+#   docker compose up --build
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: agroguard-standalone-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agroguard
+    ports:
+      - "127.0.0.1:5432:5432"
+      - "[::1]:5432:5432"
+    volumes:
+      - agroguard-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agroguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:8.0
+    container_name: agroguard-standalone-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+      - "[::1]:27017:27017"
+    volumes:
+      - agroguard-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: api
+    container_name: agroguard-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      AGROGUARD_DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/agroguard
+      AGROGUARD_MONGO_URL: mongodb://mongo:27017
+      AGROGUARD_MONGO_DATABASE: agroguard
+      AGROGUARD_CORS_ORIGINS: '["http://localhost:5173"]'
+      AGROGUARD_LLM_LOCAL_ENABLED: "false"
+      AGROGUARD_TELEGRAM_POLLING_ENABLED: "false"
+      AGROGUARD_ENTRYPOINT_MIGRATE: "true"
+      AGROGUARD_JWT_SECRET: ${AGROGUARD_JWT_SECRET:-local-dev-jwt-secret-change-me}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./backend/agroguard/src:/app/backend/agroguard/src
+      - ./backend/agroguard/alembic:/app/backend/agroguard/alembic
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+      - --reload-dir
+      - /app/backend/agroguard/src
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health/live > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  disease-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: disease-api
+    container_name: agroguard-disease-api
+    restart: unless-stopped
+    environment:
+      AGROGUARD_CORS_ORIGINS: '["http://localhost:5173"]'
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - ./plant_disease_detection/src:/app/plant_disease_detection/src
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/health/live > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  agroguard-mongo-data:
+  agroguard-postgres-data:

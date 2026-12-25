@@ -9,6 +9,7 @@ python-multipart
 
 # Data validation and JSON schemas
 pydantic==2.14.1
+pydantic-settings>=2.7,<3.0
 
 # HTTP requests for external URLs/APIs
 requests==2.34.2

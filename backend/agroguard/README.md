@@ -11,14 +11,14 @@ Run these commands from `backend/agroguard`:
 3. Install dependencies: `python -m pip install -e ".[dev]"`
 4. Copy `.env.example` to `.env` and fill in your credentials (`AGROGUARD_JWT_SECRET`, database URLs, and optional LLM/weather keys). Never commit `.env`.
 5. Apply database migrations: `python -m alembic upgrade head`
-6. Start the API: `python -m uvicorn app.main:app --reload`
+6. Start the API: `python -m uvicorn app.main:app --reload --reload-dir src`
 7. Open interactive API docs: `http://127.0.0.1:8000/docs`
 
 *(Or run `npm run start` from the workspace root to launch Vite, this API on `:8000`, the disease detection API on `:8001`, and the gateway on `:4000` together.)*
 
 ## Authentication & User Profiles
 
-- Password hashing uses Python stdlib `hashlib.scrypt` (`app/core/security.py`), signed with HMAC-SHA256 JWT bearer tokens (`AGROGUARD_JWT_SECRET`).
+- Password hashing uses Python stdlib `hashlib.scrypt` (`src/app/core/security.py`), signed with HMAC-SHA256 JWT bearer tokens (`AGROGUARD_JWT_SECRET`).
 - Endpoints:
   - `POST /api/v1/auth/signup` — create account with email, password, and display name
   - `POST /api/v1/auth/login` — sign in with email and password
@@ -27,11 +27,11 @@ Run these commands from `backend/agroguard`:
   - `POST /api/v1/me/change-password` — change password
   - `POST /api/v1/auth/demo-login` — development/test helper only (returns `404` when `AGROGUARD_ENVIRONMENT=production`)
 
-## Active API Route Groups (`app/api/v1/router.py`)
+## Active API Route Groups (`src/app/api/v1/router.py`)
 
 | Prefix / Tag | Purpose |
 | --- | --- |
-| `GET /health`, `GET /api/v1/health` | Liveness and environment readiness checks |
+| `GET /health`, `GET /health/live`, `GET /health/ready`, `GET /api/v1/health` | Liveness, PostgreSQL + MongoDB readiness probes, and environment metadata |
 | `/api/v1/auth/*`, `/api/v1/me*` | Email/password signup, login, profile read/update, password change |
 | `/api/v1/dashboard*`, `/api/v1/analytics*` | Dashboard telemetry summaries and charts |
 | `/api/v1/ndvi*`, `/api/v1/regions*` | Regional satellite NDVI/VHI trends and Myanmar region lookup |
@@ -65,8 +65,8 @@ Run these commands from `backend/agroguard`:
 
 ## Configuration, CORS & Databases
 
-All settings live in [`app/core/config.py`](app/core/config.py) with the `AGROGUARD_` prefix:
-- **PostgreSQL URLs:** [`app/db/urls.py`](app/db/urls.py) normalizes `postgres://`, `postgresql://`, or Neon strings (`?sslmode=require&channel_binding=require`) to `postgresql+psycopg://` for Alembic migrations and `postgresql+asyncpg://` (mapping `sslmode` -> `ssl` and stripping `channel_binding`) for async FastAPI sessions.
+All settings live in [`src/app/core/config.py`](src/app/core/config.py) with the `AGROGUARD_` prefix:
+- **PostgreSQL URLs:** [`src/app/core/database.py`](src/app/core/database.py) normalizes `postgres://`, `postgresql://`, or Neon strings (`?sslmode=require&channel_binding=require`) to `postgresql+psycopg://` for Alembic migrations (`alembic/`) and `postgresql+asyncpg://` (mapping `sslmode` -> `ssl` and stripping `channel_binding`) for async FastAPI sessions.
 - **CORS:** `AGROGUARD_CORS_ORIGINS` accepts a JSON array (`["https://agroguard-v1.netlify.app"]`), a single URL (`https://agroguard-v1.netlify.app`), or a comma-separated list, stripping trailing slashes automatically.
 - **Database seeding:** Keep `AGROGUARD_INITIALIZE_DATABASE=false` in normal runs and use Alembic (`alembic upgrade head`); set `true` only if you want startup `create_all` + seed behavior.
 - **Telegram bot:** Set `AGROGUARD_TELEGRAM_BOT_TOKEN` and `AGROGUARD_TELEGRAM_CHAT_ID` (`AGROGUARD_TELEGRAM_POLLING_ENABLED=false` in multi-worker/cloud setups unless single-worker polling is intended).
@@ -83,7 +83,8 @@ External MCP servers are configured via `AGROGUARD_MCP_SERVERS` (JSON array) and
 Run from `backend/agroguard`:
 
 ```powershell
+.venv\Scripts\python.exe -m pytest tests/unit
 .venv\Scripts\python.exe -m pytest
-.venv\Scripts\python.exe -m ruff check .
-.venv\Scripts\python.exe -m ruff format .
+.venv\Scripts\python.exe -m ruff check src tests alembic
+.venv\Scripts\python.exe -m ruff format src tests alembic
 ```

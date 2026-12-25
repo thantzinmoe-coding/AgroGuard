@@ -27,7 +27,7 @@ Combined Docker Service (Railway, 0.0.0.0:$PORT, ONNX Runtime)
 1. Sign in to [Neon](https://neon.tech/) and create a project (`agroguard-prod`).
 2. Copy the **Connection string** (`postgresql://...`).
 3. Leave the URL as-is (including `?sslmode=require&channel_binding=require`):
-   - `backend/agroguard/app/db/urls.py` automatically normalizes it to `postgresql+psycopg://` for Alembic migrations and converts it to `postgresql+asyncpg://` (stripping `channel_binding`) for FastAPI.
+   - `backend/agroguard/src/app/core/database.py` automatically normalizes it to `postgresql+psycopg://` for Alembic migrations (`backend/agroguard/alembic/`) and converts it to `postgresql+asyncpg://` (stripping `channel_binding`) for FastAPI.
    - AgroGuard's SQL schema does not require PostGIS extensions on Neon.
 
 ---
@@ -59,7 +59,7 @@ Optional free-tier API keys:
 
 ## Step 4: Deploy the Combined Backend Docker Container to Railway
 
-Railway automatically reads [`railway.toml`](../railway.toml) (`builder = "DOCKERFILE"`, `healthcheckPath = "/health"`) and builds [`Dockerfile`](../Dockerfile). The image excludes `.pth` weights via [`.dockerignore`](../.dockerignore) and serves all 5 crop disease models via **ONNX Runtime** (`model.onnx`, ~16 MB each) so the image stays compact and fits within Railway's 512 MB memory footprint.
+Railway automatically reads [`railway.toml`](../railway.toml) (`builder = "DOCKERFILE"`, `dockerfilePath = "docker/Dockerfile"`, `healthcheckPath = "/health"`) and builds [`docker/Dockerfile`](../docker/Dockerfile). The image excludes `.pth` weights via [`.dockerignore`](../.dockerignore) and serves all 5 crop disease models via **ONNX Runtime** (`model.onnx`, ~16 MB each) so the image stays compact and fits within Railway's 512 MB memory footprint.
 
 ### 4.1 Push to GitHub
 - Push the repository to GitHub (confirm `backend/agroguard/.env` and `.venv/` are not committed).
